@@ -25,6 +25,14 @@ A length is in screens of scroll.
 | P5 | 1.4 |  | Your trips stay yours. | The last 30 days, behind Face ID. Delete any of them. | W-25 |
 | End | 0.5 |  | Not out yet. I'm on it. | I'm building Belaku in Bengaluru. Join the list and I'll invite you when there's a version to try. Footnote: Built for women. Open to everyone. | None |
 
+## The page's description
+
+What a browser tab, a search result and a shared link say. The picture is made by `apps/story/make-card.mjs`.
+
+- Title: Belaku: the whole way home
+- Description: See what women report along the way, and let your people know you're home. A commute safety app for Bengaluru, built for women and open to everyone.
+- On the picture: Belaku™. The whole way home. A commute safety app for Bengaluru. Built for women. Open to everyone.
+
 ## The consent text
 
 Shown above the ticks on the form's last step. A change to it needs a new `CONSENT_VERSION` in `apps/story/lib/signup.ts`.
