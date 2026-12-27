@@ -61,11 +61,9 @@ describe('what is sent', () => {
     vi.stubGlobal('fetch', async () => { throw new TypeError('offline'); });
     expect(await join(full)).toBe(false);
   });
-  it('sends nothing for a bot that fills the hidden field', async () => {
-    const f = vi.fn();
-    vi.stubGlobal('fetch', f);
-    expect(await join({ ...full, website: 'x' })).toBe(true);
-    expect(f).not.toHaveBeenCalled();
+  it('has no box people cannot see, which a phone could fill for them', () => {
+    const form = readFileSync(`${story}components/SignUp.tsx`, 'utf8');
+    for (const input of form.match(/<input[^>]*>/g) ?? []) expect(input).not.toMatch(/aria-hidden|type="hidden"|tabIndex=\{-1\}/);
   });
 });
 

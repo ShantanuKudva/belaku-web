@@ -231,7 +231,6 @@ html:not([data-mode]) .join :is(form, .begin) { display: none; }
 .join .field select { appearance: none; padding-right: 38px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23231c14' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center; }
 .join .field select[data-empty] { color: #6d6354; }
 .join :is(input, select, textarea, button, a):focus-visible, .join .seg input:focus-visible + span { outline: 3px solid #d98a1f; outline-offset: 2px; }
-.join .trap { position: absolute; left: -9999px; }
 .join .consent { margin: 0; font-size: 13.5px; opacity: 0.85; }
 .join .ticks { display: grid; gap: 12px; }
 .join .ticks label { display: flex; align-items: center; gap: 10px; font-size: 15px; }

@@ -29,10 +29,8 @@ export type Answers = {
   travel_by: string[]; out_when: string[]; area: string; team_size: string;
   name: string; email: string; age: string; gender: string;
   easier: string; agree: boolean; adult: boolean;
-  /** Hidden from people. A simple bot fills it. */
-  website: string;
 };
-export const EMPTY: Answers = { want: [], who: [], phone: '', company: '', travel_by: [], out_when: [], area: '', team_size: '', name: '', email: '', age: '', gender: '', easier: '', agree: false, adult: false, website: '' };
+export const EMPTY: Answers = { want: [], who: [], phone: '', company: '', travel_by: [], out_when: [], area: '', team_size: '', name: '', email: '', age: '', gender: '', easier: '', agree: false, adult: false };
 
 /** An employer who neither travels nor guards has no phone to give, and is asked about the team. */
 export const onlyEmployer = (a: Answers): boolean => a.who.length === 1 && a.who[0] === 'employer';
@@ -100,6 +98,6 @@ async function post(name: string, body: unknown): Promise<boolean> {
  */
 export const answers = (): Promise<boolean> => post('leave_waitlist', { email: '' });
 
-/** A filled hidden field gets the same answer and is not sent. */
-export const join = async (a: Answers): Promise<boolean> => (a.website ? true : post('join_waitlist', { entry: entry(a) }));
+/** Every press is sent. A hidden box to catch bots is not worth it: a phone's autofill can fill one, and she would be told she is on the list when nothing was saved. */
+export const join = (a: Answers): Promise<boolean> => post('join_waitlist', { entry: entry(a) });
 export const leave = (email: string): Promise<boolean> => post('leave_waitlist', { email: email.trim().toLowerCase() });

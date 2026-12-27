@@ -216,7 +216,6 @@ export function SignUp({ children }: { children?: ReactNode }) {
                         {select('age', AGE, 'Age')}
                         {select('gender', GENDER, 'Gender')}
                       </div>
-                      <input className="trap" type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={a.website} onChange={(e) => set('website', e.target.value)} />
                     </>
                   ) : null}
                   {last ? (
