@@ -5,7 +5,7 @@
 // Screen readers get the whole text from a visually hidden span; the letters are aria-hidden.
 import { Fragment, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import { BEATS } from '../lib/beats';
-import { blockProgress, labelState, letterState, riseState, splitWords, wantsScrub, windowsFor } from '../lib/letters';
+import { blockProgress, labelState, letterState, riseOpacity, riseState, splitWords, wantsScrub, windowsFor } from '../lib/letters';
 import { FOOTNOTE_MARK, WORDS } from '../lib/words';
 import { addBlock, progressIn } from './wordsClock';
 
@@ -103,7 +103,10 @@ export function ScrubWords({ id }: { id: string }) {
           const s = letterState(i / denom(head.length), pin, pout);
           set(c, String(r3(s.opacity)), `translate3d(${r3(s.x)}ex,0,0)`);
         });
-        rises.forEach((r) => set(r, null, `translate3d(0,${r3(riseState(Number(r.dataset.k), pin, pout))}em,0)`));
+        rises.forEach((r) => {
+          const k = Number(r.dataset.k);
+          set(r, String(r3(riseOpacity(k, pin, pout))), `translate3d(0,${r3(riseState(k, pin, pout))}em,0)`);
+        });
       },
     });
   }, [split, id]);

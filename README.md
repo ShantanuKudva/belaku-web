@@ -29,6 +29,7 @@ Comments that name `docs/adr`, `docs/wireframes` or a ticket such as `#925` poin
 
 ## Credits
 
+- The videos are AI-generated. All visuals are for illustration only.
 - Phone model by [MajdyModels](https://sketchfab.com/3d-models/iphone-16-pro-max-41a071ae12794b668502f58d1e0fd1a3), CC BY 4.0, simplified.
 - Map data © OpenStreetMap contributors, ODbL.
 - DM Sans and Instrument Serif, SIL Open Font License.

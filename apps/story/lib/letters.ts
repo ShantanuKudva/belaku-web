@@ -51,6 +51,8 @@ const WINDOW_SCREENS = 0.8;
 
 /** The share of the in window that overlaps the previous beat's out window, from the measured fades. */
 const HANDOVER = 1 / 5;
+/** Everything in a block has left by this much of its out window, which is where the next block's words begin. */
+export const GONE = 1 - HANDOVER;
 
 /**
  * Beat 1 has no in window, because the page opens on it. The end beat has no out window, because
@@ -66,8 +68,8 @@ export function windowsFor(index: number, beats: readonly Beat[], tall = false):
   }
   const share = Math.min(0.5, WINDOW_SCREENS / beats[index].screens);
   // Two blocks share one place on the screen, so the in window starts before the beat does, a fifth
-  // of its length before the previous out window ends: the new letters begin only when the old ones
-  // are nearly gone (the last old letter is under half opacity by then), and there is no gap.
+  // of its length before the previous out window ends. The old words are all gone by then (GONE), so two
+  // beats' words never show together, and the new ones follow at once.
   const lead = share * HANDOVER;
   return {
     in: index === 0 ? [-1, -0.5] : [-lead, share - lead],
@@ -89,7 +91,7 @@ export type LetterState = {
 /** A headline letter. `r` is the letter's place in the block, 0 for the first and 1 for the last. */
 export function letterState(r: number, pin: number, pout: number): LetterState {
   return {
-    opacity: fit(pin, r * 0.3, r * 0.3 + 0.4, 0, 1, ease.expoOut) * fit(pout, r * 0.2, r * 0.2 + 0.8, 1, 0),
+    opacity: fit(pin, r * 0.3, r * 0.3 + 0.4, 0, 1, ease.expoOut) * fit(pout, r * 0.2, r * 0.2 + GONE - 0.2, 1, 0),
     // No blur: a blur per letter repaints every frame on a phone, so only opacity and movement change.
     x: fit(pin, r * 0.3, r * 0.3 + 0.6, 0.25, 0, ease.expoOut),
   };
@@ -98,7 +100,7 @@ export function letterState(r: number, pin: number, pout: number): LetterState {
 /** A small label: its letters fade as a wave and the whole label slides sideways, in em. */
 export function labelState(r: number, pin: number, pout: number): { opacity: number; x: number } {
   return {
-    opacity: fit(pin, r * 0.3, r * 0.3 + 0.4, 0, 1, ease.expoOut) * fit(pout, r * 0.2, r * 0.2 + 0.8, 1, 0),
+    opacity: fit(pin, r * 0.3, r * 0.3 + 0.4, 0, 1, ease.expoOut) * fit(pout, r * 0.2, r * 0.2 + GONE - 0.2, 1, 0),
     x: fit(pin, 0, 1, -1, 0, ease.cubicOut) + fit(pout, 0, 1, 0, 1, ease.cubicIn),
   };
 }
@@ -106,6 +108,11 @@ export function labelState(r: number, pin: number, pout: number): { opacity: num
 /** The k-th line under a headline: its offset in em as it rises from behind its mask. */
 export function riseState(k: number, pin: number, pout: number): number {
   return fit(pin, 0.2 + k * 0.1, 0.7 + k * 0.1, 1.1, 0, ease.expoOut) + fit(pout, 0, 0.8, 0, -1.1, ease.cubicIn);
+}
+
+/** The same line's opacity. The rise is one line tall, so without this the later lines of a longer paragraph would come all at once and never leave. */
+export function riseOpacity(k: number, pin: number, pout: number): number {
+  return fit(pin, 0.2 + k * 0.1, 0.5 + k * 0.1, 0, 1) * fit(pout, 0.1, GONE - 0.1, 1, 0);
 }
 
 /**

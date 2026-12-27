@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { BEATS } from '../lib/beats';
 import { ease, fit } from '../lib/ease';
-import { blockProgress, labelState, letterState, riseState, splitWords, windowsFor } from '../lib/letters';
+import { blockProgress, labelState, letterState, riseOpacity, riseState, splitWords, windowsFor } from '../lib/letters';
 import { layout } from '../lib/timeline';
 import { ScrubWordsView } from '../components/ScrubWords';
 import { Page } from '../components/Page';
@@ -104,10 +104,22 @@ describe('the handover between beats', () => {
       expect(inStart, `${BEATS[i - 1].id} to ${BEATS[i].id}`).toBeLessThan(outEnd);
     }
   });
-  it('overlaps by a fifth of the window, so the new letters start when the old are nearly gone', () => {
+  it('overlaps by a fifth of the window, so the new letters start as the old are gone', () => {
     const w = windowsFor(2, BEATS);
     const share = w.in[1] - w.in[0];
     expect(-w.in[0] / share).toBeCloseTo(1 / 5, 6);
+  });
+  it('never shows two beats\' words together: every part of one has gone before any part of the next comes', () => {
+    const starts = layout(BEATS).starts;
+    for (const tall of [false, true])
+      for (let i = 1; i < HANDOVERS; i++) {
+        const most = (t: number, j: number) => {
+          const { pin, pout } = blockProgress((t - starts[j]) / BEATS[j].screens, windowsFor(j, BEATS, tall));
+          const rs = Array.from({ length: 21 }, (_, k) => k / 20);
+          return Math.max(...rs.map((r) => letterState(r, pin, pout).opacity), ...rs.map((r) => labelState(r, pin, pout).opacity), riseOpacity(0, pin, pout), riseOpacity(1, pin, pout));
+        };
+        for (let t = starts[i] - 1; t < starts[i] + 1; t += 0.005) expect(Math.min(most(t, i - 1), most(t, i)), `${BEATS[i - 1].id} and ${BEATS[i].id} at ${t.toFixed(3)}`).toBeLessThan(0.02);
+      }
   });
   it('leaves no gap and no pile-up: the old headline is under half opacity before the new one passes it', () => {
     const starts = layout(BEATS).starts;
@@ -128,7 +140,7 @@ describe('the handover between beats', () => {
         const b = peak(t, i, next);
         expect(Math.min(a, b), `${BEATS[i].id} piled up at ${t.toFixed(2)}`).toBeLessThanOrEqual(0.5);
         gap = a > 0.25 || b > 0.25 ? 0 : gap + 0.01;
-        expect(gap, `${BEATS[i].id} empty at ${t.toFixed(2)}`).toBeLessThanOrEqual(0.1);
+        expect(gap, `${BEATS[i].id} empty at ${t.toFixed(2)}`).toBeLessThanOrEqual(0.15);
       }
     }
   });
@@ -190,6 +202,7 @@ describe('a label, and a rising line', () => {
     expect(riseState(0, 1, 0)).toBe(0);
     expect(riseState(1, 0.5, 0)).toBeGreaterThan(riseState(0, 0.5, 0));
     expect(riseState(0, 1, 1)).toBeCloseTo(-1.1, 6);
+    expect([riseOpacity(0, 0.2, 0), riseOpacity(0, 1, 0), riseOpacity(1, 1, 0), riseOpacity(0, 1, 0.8)]).toEqual([0, 1, 1, 0]);
   });
 });
 

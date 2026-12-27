@@ -33,6 +33,7 @@ export function PhoneWords({ id }: { id: string }) {
 function Credits() {
   return (
     <p className="credits">
+      The videos are AI-generated. All visuals are for illustration only.{' '}
       Phone model: <a href="https://sketchfab.com/3d-models/iphone-16-pro-max-41a071ae12794b668502f58d1e0fd1a3">MajdyModels</a>,{' '}
       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, simplified. Map: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>.
     </p>

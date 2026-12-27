@@ -79,8 +79,10 @@ describe('the question', () => {
     for (const s of [API, KEY, '/leave_waitlist', '{"email":""}']) expect(job).toContain(s);
     const { crons } = JSON.parse(readFileSync(`${root}vercel.json`, 'utf8')) as { crons: { path: string; schedule: string }[] };
     expect(crons.length).toBeGreaterThanOrEqual(3);
+    // Vercel keeps one time for each path, so each has its own.
+    expect(new Set(crons.map((c) => c.path)).size).toBe(crons.length);
     // The free plan refuses a job that runs more than once a day.
-    for (const c of crons) expect(c).toEqual({ path: '/api/keep-awake', schedule: expect.stringMatching(/^\d+ \d+ \* \* \*$/) });
+    for (const c of crons) expect(c).toEqual({ path: expect.stringMatching(/^\/api\/keep-awake\?at=\d+$/), schedule: expect.stringMatching(/^\d+ \d+ \* \* \*$/) });
   });
 });
 
@@ -98,5 +100,13 @@ describe('the form', () => {
       expect(page).toContain(s);
       expect(src).toContain(s);
     }
+  });
+});
+
+describe('the credits', () => {
+  it('say on the page what docs/page.md says about the videos', () => {
+    const said = 'The videos are AI-generated. All visuals are for illustration only.';
+    expect(readFileSync(`${root}docs/page.md`, 'utf8')).toContain(said);
+    expect(readFileSync(`${root}apps/story/components/PhoneWords.tsx`, 'utf8')).toContain(said);
   });
 });
