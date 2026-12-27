@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SignUp } from '../components/SignUp';
 import { MOST, SAY_AFTER, WAITS, newWatch } from '../lib/awake';
-import { API, KEY, answers } from '../lib/signup';
+import { API, answers } from '../lib/signup';
 
 const root = new URL('../../..', import.meta.url).pathname;
 
@@ -74,9 +74,20 @@ describe('the question', () => {
     expect(calls[0][1].body).toBe('{"email":""}');
     expect(readFileSync(`${root}apps/story/signups.sql`, 'utf8')).toMatch(/email text not null unique check \([^\n]*length\(email\) between 5 and/);
   });
+  it('goes to the project the environment names, with its key', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://project.example');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_KEY', 'public-key');
+    vi.resetModules();
+    const calls: [string, RequestInit][] = [];
+    vi.stubGlobal('fetch', async (u: string, i: RequestInit) => { calls.push([u, i]); return new Response(null, { status: 204 }); });
+    expect(await (await import('../lib/signup')).answers()).toBe(true);
+    vi.unstubAllEnvs();
+    expect(calls[0][0]).toBe('https://project.example/rest/v1/rpc/leave_waitlist');
+    expect(calls[0][1].headers).toMatchObject({ apikey: 'public-key' });
+  });
   it('is the same one Vercel asks a few times a day', () => {
     const job = readFileSync(`${root}api/keep-awake.js`, 'utf8');
-    for (const s of [API, KEY, '/leave_waitlist', '{"email":""}']) expect(job).toContain(s);
+    for (const s of ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_KEY', '/rest/v1/rpc/leave_waitlist', '{"email":""}']) expect(job).toContain(s);
     const { crons } = JSON.parse(readFileSync(`${root}vercel.json`, 'utf8')) as { crons: { path: string; schedule: string }[] };
     expect(crons.length).toBeGreaterThanOrEqual(3);
     // Vercel keeps one time for each path, so each has its own.

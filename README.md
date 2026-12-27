@@ -6,6 +6,7 @@ The page for Belaku, a commute safety app for Bengaluru. It is built for women a
 
 ```
 npm ci
+cp apps/story/.env.example apps/story/.env.local    # then fill in the two values
 npm run dev            # while you work
 npm run story:build    # the real page, as static files in apps/story/out
 npm run gate           # types, lint and tests
@@ -23,7 +24,7 @@ The browser tests need Chrome.
 | `api/keep-awake.js` | Asks the waitlist's database for an answer a few times a day, so Supabase does not pause it. `vercel.json` sets when |
 | `vercel.json` | How Vercel builds it, and the security headers |
 
-The key in `apps/story/lib/signup.ts` is a public one. It can add or remove a sign-up and cannot read any.
+The waitlist's address and key come from the environment: `apps/story/.env.local` on your machine, the project's settings on Vercel. Use the publishable key, since the build puts it in the page. It can add or remove a sign-up and cannot read any.
 
 Comments that name `docs/adr`, `docs/wireframes` or a ticket such as `#925` point at the app's own repository, which is private.
 

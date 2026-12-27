@@ -94,9 +94,9 @@ export function entry(a: Answers): Record<string, unknown> {
   return Object.fromEntries(Object.entries(all).filter(([, v]) => v !== '' && !(Array.isArray(v) && v.length === 0)));
 }
 
-/** The project in Mumbai and its public key, which is made to be in a page: it may join and leave the list and do nothing else (signups.sql). */
-export const API = 'https://mkhqerxrmkoxqkejnkza.supabase.co/rest/v1/rpc';
-export const KEY = 'set-in-the-environment';
+/** The project in Mumbai and its public key, from the environment (.env.example). The build puts both in the page, so the key must be the public one: it may join and leave the list and do nothing else (signups.sql). */
+export const API = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''}/rest/v1/rpc`;
+export const KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY ?? '';
 /** Long enough for a slow phone network. */
 export const WAIT_MS = 15000;
 

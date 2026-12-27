@@ -9,4 +9,5 @@ apps/landing/film/reports/
 .vercel
 .env
 .env.*
+!.env.example
 node_modules/
