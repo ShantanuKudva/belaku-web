@@ -1,0 +1,4 @@
+# paint_lantern.py writes here: the project (about 100 MB), the textured .glb (about 20 MB), the texture
+# set images and the cooked materials. All are rebuilt by the script.
+build/
+__pycache__/

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+# Rendered and converted film frames are build output, never committed
+# (docs/adr/landing-and-waitlist.md section 11).
+apps/landing/film/out/
+apps/landing/film/work/
+apps/landing/film/reports/
+
+.vercel
+.env
+.env.*
+node_modules/

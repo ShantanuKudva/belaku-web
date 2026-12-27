@@ -1,0 +1,67 @@
+/* The map ending (#1390). In live mode it is fixed over the stage and under the words; in the stills layout it fills its
+   beat's plate. */
+.ending { position: absolute; inset: 0; overflow: hidden; background: #05070c; color: #f5efe2; font-size: 15px; }
+html[data-mode='live'] .ending { position: fixed; z-index: 1; }
+/* The picture covers the screen at 16:9, as the clips do. A narrow window slides it to follow her. */
+.ending .picture { position: absolute; left: 50%; top: 50%; width: max(100%, 177.78svh); aspect-ratio: 16 / 9; translate: calc(-50% + var(--slide, 0px)) calc(-50% + var(--drop, 0px)); }
+.ending .picture canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ending .picture .pixels { image-rendering: pixelated; }
+.ending .picture canvas[hidden] { display: none; }
+.ending .route { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ending .route polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.ending .way { stroke-opacity: 0.25; stroke-width: 1.6; }
+.ending .ridden { stroke-width: 3; filter: drop-shadow(0 0 3px currentColor); }
+.ending .edges { position: absolute; inset: 0; opacity: var(--map, 1); pointer-events: none; background: radial-gradient(ellipse at center, transparent 50%, rgb(0 0 0 / 0.8) 100%); }
+.ending .near { position: absolute; inset: 0; }
+.ending .dim { position: absolute; inset: 0; background: #070a12; opacity: var(--dim, 0); pointer-events: none; }
+.ending .route, .ending .over, .ending .legs, .ending .credit { opacity: 0; transition: opacity 0.5s; }
+.ending[data-live] :is(.route, .over, .legs) { opacity: 1; }
+.ending[data-live] .credit { opacity: 0.6; }
+.ending .over { pointer-events: none; }
+.ending svg { display: block; }
+
+.ending .report { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; box-sizing: border-box; border-radius: 50%; background: #1d2438; border: 1.5px solid #3a4462; display: grid; place-items: center; transition: transform 0.3s, opacity 0.5s, border-color 0.3s; }
+.ending .report svg { width: 17px; height: 17px; }
+.ending .report.other { transform: scale(0.8); opacity: 0.55; }
+.ending .report.ahead { transform: scale(0.3); opacity: 0; }
+.ending .report.on { transform: scale(1.3); border-color: #f2b45a; opacity: 1; z-index: 2; }
+.ending[data-live] .report:not(.ahead) { pointer-events: auto; }
+
+.ending .marker { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; display: grid; place-items: center; color: #0b0f1a; background: var(--c); box-shadow: 0 0 0 2px #0b0f1a, 0 0 14px var(--c); transition: background 0.3s; z-index: 3; }
+.ending .marker svg { width: 20px; height: 20px; }
+
+.ending .end { position: absolute; width: 0; height: 0; z-index: 3; transition: transform 0.4s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.ending .end.arrived { transform: scale(1.22); }
+.ending .foot { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; background: var(--c); border: 2.5px solid #0b0f1a; box-shadow: 0 0 0 1.5px var(--c); }
+/* The pin stands clear above its point, so her marker never hides it. */
+.ending .drop { position: absolute; left: -20px; top: -68px; width: 40px; height: 48px; filter: drop-shadow(0 3px 8px rgb(0 0 0 / 0.6)); }
+.ending .drop > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ending .mark { position: absolute; left: 0; top: 0; width: 40px; height: 40px; display: grid; place-items: center; color: #0b0f1a; }
+.ending .mark svg { width: 23px; height: 23px; }
+.ending .mark i { width: 13px; height: 13px; border-radius: 50%; background: #0b0f1a; }
+.ending .end .name { position: absolute; bottom: 72px; left: 0; translate: -50% 0; white-space: nowrap; font-size: 14px; font-weight: 700; background: rgb(11 15 26 / 0.85); border-radius: 999px; padding: 2px 10px; }
+
+.ending .card { position: absolute; width: max-content; min-width: 160px; background: #f5efe2; color: #231c14; border-radius: 12px; padding: 8px 12px; font-size: 14px; line-height: 1.45; box-shadow: 0 6px 20px rgb(0 0 0 / 0.4); z-index: 4; }
+.ending .card b { display: flex; align-items: center; gap: 6px; }
+.ending .card svg { width: 16px; height: 16px; }
+.ending .card .quiet { opacity: 0.7; }
+
+.ending .legs { position: absolute; left: 50%; bottom: 24px; translate: -50% 0; display: flex; align-items: center; gap: 14px; padding: 7px 16px; border-radius: 999px; background: rgb(11 15 26 / 0.8); font-size: 14px; white-space: nowrap; }
+.ending .leg { display: inline-flex; align-items: center; gap: 4px; opacity: 0.55; transition: opacity 0.3s, color 0.3s; }
+.ending .leg.on { opacity: 1; color: var(--c); font-weight: 600; }
+.ending .leg svg { width: 16px; height: 16px; }
+.ending .credit { position: absolute; left: 12px; bottom: max(8px, env(safe-area-inset-bottom)); margin: 0; font-size: 11px; line-height: 1.2; }
+
+/* The stills layout has the words at the bottom left, so the strip goes under them. */
+html:not([data-mode='live']) .ending .legs { bottom: 30px; }
+
+/* The phone after the map (#1391): over the map and its own words' scrim, under the header. */
+canvas.phone { position: fixed; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }
+
+@media (max-width: 700px) {
+  .ending .legs { bottom: 34px; gap: 10px; padding: 7px 12px; }
+  .ending .leg:not(.on) .name { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ending, .ending * { transition: none !important; }
+}

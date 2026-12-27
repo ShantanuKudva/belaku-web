@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": true,
+    "jsx": "react-jsx",
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "strict": true,
+    "skipLibCheck": true
+  },
+  "include": ["apps/**/*.js", "apps/**/*.mjs", "apps/story/**/*.ts", "apps/story/**/*.tsx", "*.mjs"],
+  "exclude": ["node_modules", "apps/story/.next", "apps/story/out"]
+}

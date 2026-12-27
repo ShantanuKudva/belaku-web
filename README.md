@@ -1,2 +1,35 @@
 # belaku-web
-Signup Page for Belaku
+
+The page for Belaku, a commute safety app for Bengaluru. It is built for women and open to everyone. You scroll through a short film, a map of one trip home and the app's own screens, then join the list for the beta.
+
+## Run it
+
+```
+npm ci
+npm run dev            # while you work
+npm run story:build    # the real page, as static files in apps/story/out
+npm run gate           # types, lint and tests
+```
+
+The browser tests need Chrome.
+
+## Where things are
+
+| Path | What it holds |
+|---|---|
+| `docs/page.md` | Every word on the page. Change it there first |
+| `apps/story` | The page: Next.js, React Three Fiber and plain CSS |
+| `apps/story/signups.sql` | The waitlist's database. Paste it into a Supabase project's SQL editor |
+| `vercel.json` | How Vercel builds it, and the security headers |
+
+The key in `apps/story/lib/signup.ts` is a public one. It can add or remove a sign-up and cannot read any.
+
+Comments that name `docs/adr`, `docs/wireframes` or a ticket such as `#925` point at the app's own repository, which is private.
+
+## Credits
+
+- Phone model by [MajdyModels](https://sketchfab.com/3d-models/iphone-16-pro-max-41a071ae12794b668502f58d1e0fd1a3), CC BY 4.0, simplified.
+- Map data © OpenStreetMap contributors, ODbL.
+- DM Sans and Instrument Serif, SIL Open Font License.
+
+The code has no open source licence yet, so all rights are reserved.

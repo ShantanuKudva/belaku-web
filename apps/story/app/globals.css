@@ -1,0 +1,382 @@
+/* Fonts are bundled and served from our origin (ADR section 4), under their OFL licences. */
+@font-face { font-family: 'Instrument Serif'; src: url('/fonts/InstrumentSerif.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'DM Sans'; src: url('/fonts/DMSans.woff2') format('woff2'); font-weight: 100 1000; font-display: swap; }
+
+:root {
+  --ink: #f5efe2;
+  --night: #0b0f1a;
+  --alarm: #090910;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --sans: 'DM Sans', system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--night); color: var(--ink); }
+body { margin: 0; font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+img { display: block; }
+
+/* The header: wordmark and the lantern artwork. */
+#top {
+  position: fixed; z-index: 10; inset: 0 0 auto 0;
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 16px;
+  pointer-events: none;
+}
+.mark { font-family: var(--serif); font-size: 26px; line-height: 1; letter-spacing: 0.01em; transition: color 0.3s ease; }
+/* With scripts off nothing says which beat is under the header, so there it scrolls away with the page and is only ever over beat 1. */
+html:not([data-mode]) #top { position: absolute; }
+.lantern { position: relative; width: 34px; height: 40px; }
+.lantern img { position: absolute; inset: 0; width: 34px; height: 40px; }
+/* Lit by default, so with scripts off the lantern is simply on. */
+.lit { opacity: 1; transition: opacity 1.2s ease; }
+html[data-boot] .lit { opacity: 0; transition: none; }
+html[data-lantern='off'] .lit { opacity: 0; transition-duration: 0.6s; }
+/* Once the stage draws the 3D lantern in this place, the artwork fades out as the canvas fades in, so one
+   lantern becomes the other. Only after the intro (data-handover, set by Intro): on a reload part way down the 3D
+   lantern is elsewhere or gone, and a fade there showed as a lantern that came and went. */
+html[data-handover] #top .lantern { transition: opacity 0.6s ease; }
+html[data-mode='live'][data-stage='ready'] #top .lantern { opacity: 0; }
+/* Lit, it breathes softly. */
+.lantern { animation: breathe 5s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.04); } }
+
+/* The stills layout, which is also what a visitor with scripts off gets: one screen per beat. */
+.beat { position: relative; min-height: 100svh; }
+.plate { position: absolute; inset: 0; overflow: hidden; background: var(--night); }
+.plate img { width: 100%; height: 100%; object-fit: cover; }
+.beat[data-beat^='c'] .plate { background: var(--night); }
+.words {
+  position: relative; z-index: 2;
+  min-height: 100svh; padding: 88px 24px max(48px, calc(env(safe-area-inset-bottom) + 44px));
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 12px;
+  max-width: 49rem; /* "Seen something?" fits one line at the largest headline size */
+}
+.label { margin: 0; font-size: 12px; letter-spacing: 0.14em; font-weight: 600; opacity: 0.8; }
+.words h1 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: clamp(44px, 9vw, 96px); line-height: 0.98; }
+/* Beat headlines follow the type sheet: DM Sans 800. The serif is kept for the wordmark. */
+.words h2 { margin: 0; font-family: var(--sans); font-weight: 800; font-size: clamp(38px, 6.2vw, 96px); line-height: 1; letter-spacing: -0.02em; text-wrap: balance; }
+.under { margin: 0; font-size: clamp(16px, 2.4vw, 20px); line-height: 1.45; max-width: 32rem; }
+.note { margin: 0; font-size: 13px; opacity: 0.7; }
+/* Scrubbed words: the client splits each text into unbroken words of letters (ScrubWords). The whole
+   text stays in .sr for a screen reader; the letters are aria-hidden. */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.w { display: inline-block; white-space: nowrap; }
+.c { display: inline-block; will-change: opacity, transform; }
+.sp { display: inline-block; }
+.label { position: relative; }
+/* A line under a headline rises from behind its paragraph, which is the mask. The padding keeps
+   descenders and the footnote star from being clipped. */
+.mask { overflow: hidden; padding-block: 0.15em; margin-block: -0.15em; }
+.rise { display: block; }
+#stage { display: none; }
+#unit { display: none; }
+/* The text sits on a dark scrim where a photograph is behind it. */
+.beat[data-beat='1'] .plate::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(11 15 26 / 0.85), transparent 60%); }
+
+/* The four filmed clips (#1385): each clip beat's plate is its stills poster, one shot with its screen drawn in, under the
+   same shade as beat 1 so the words read. The phone poster is the middle of the frame, as the phone clips are. */
+html:not([data-mode='live']) .beat[data-beat='c1'] .plate { background: url('/scene/clips/c1-still.webp') center / cover no-repeat, var(--night); }
+html:not([data-mode='live']) .beat[data-beat='c2'] .plate { background: url('/scene/clips/c2-still.webp') center / cover no-repeat, var(--night); }
+html:not([data-mode='live']) .beat[data-beat='c3'] .plate { background: url('/scene/clips/c3-still.webp') center / cover no-repeat, var(--night); }
+html:not([data-mode='live']) .beat[data-beat='c4'] .plate { background: url('/scene/clips/c4-still.webp') center / cover no-repeat, var(--night); }
+@media (max-width: 700px) {
+  html:not([data-mode='live']) .beat[data-beat='c1'] .plate { background-image: url('/scene/clips/c1-still-s.webp'); }
+  html:not([data-mode='live']) .beat[data-beat='c2'] .plate { background-image: url('/scene/clips/c2-still-s.webp'); }
+  html:not([data-mode='live']) .beat[data-beat='c3'] .plate { background-image: url('/scene/clips/c3-still-s.webp'); }
+  html:not([data-mode='live']) .beat[data-beat='c4'] .plate { background-image: url('/scene/clips/c4-still-s.webp'); }
+}
+html:not([data-mode='live']) .beat[data-beat^='c'] .plate::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(11 15 26 / 0.85), transparent 60%); }
+
+/* The live layout: each beat is as tall as its pinned length, the canvas is fixed behind, and the
+   words are sticky for the beat's whole length, so scroll never moves them. */
+html[data-mode='live'] #unit { display: block; position: absolute; top: 0; left: 0; width: 1px; height: 100svh; pointer-events: none; visibility: hidden; }
+html[data-mode='live'] #story { position: relative; padding-bottom: 100svh; }
+html[data-mode='live'] .beat { height: calc(var(--screens) * 100svh); min-height: 0; }
+html[data-mode='live'] .plate { position: static; background: none; overflow: visible; }
+/* Beat 1's still is fixed behind the canvas, so it is what she sees until the canvas is ready. */
+html[data-mode='live'] .beat[data-beat='1'] .plate::after { display: none; }
+html[data-mode='live'] .beat[data-beat='1'] .plate picture { position: fixed; inset: 0; z-index: 0; }
+/* Under the canvas the table is the pixel art at time 0, drawn with crisp pixels, so the canvas fades in
+   with no change (the pixel table, #1381). The stills layout keeps the photograph. */
+html[data-mode='live'] .beat[data-beat='1'] .plate picture { background: url('/scene/pixel/wide/first.png') center / cover; image-rendering: pixelated; }
+html[data-mode='live'] #first-still { visibility: hidden; }
+@media (max-width: 700px) {
+  html[data-mode='live'] .beat[data-beat='1'] .plate picture { background-image: url('/scene/pixel/small/first.png'); }
+}
+/* The large wordmark keeps its cream on a soft dark shade over the pixel table (founder, 2026-12-26). It
+   leaves with the letters: ScrubWords sets --pout, how far the block's out window has run. */
+html[data-mode='live'] .beat[data-beat='1'] .words h1 { position: relative; }
+html[data-mode='live'] .beat[data-beat='1'] .words h1::before {
+  content: ''; position: absolute; inset: -80px -90px -50px -70px; z-index: -1; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgb(12 9 6 / 0.72), rgb(12 9 6 / 0.45) 55%, rgb(12 9 6 / 0));
+  opacity: calc(1 - var(--pout, 0));
+}
+/* Only on beat 1: after a reload part way down the browser puts her back where she was, and the table
+   would show there until the canvas is ready. Elsewhere the night shows instead. */
+html[data-mode='live'][data-beat]:not([data-beat='1']) .beat[data-beat='1'] .plate picture { visibility: hidden; }
+html[data-mode='live'] #stage {
+  display: block; position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%;
+  pointer-events: none; opacity: 0; transition: opacity 0.6s ease;
+}
+html[data-stage='ready'] #stage { opacity: 1; }
+html[data-mode='live'] .words { position: sticky; top: 0; height: 100svh; min-height: 0; padding-top: 88px; opacity: 0; transition: opacity 0.6s ease; }
+html[data-mode='live'] .beat[data-active] .words { opacity: 1; }
+/* Until the driver runs, the first beat's words are already there. */
+html[data-mode='live']:not([data-beat]) .beat[data-beat='1'] .words { opacity: 1; }
+/* A dark scrim under the words in live mode, since the canvas is behind them. */
+html[data-mode='live'] .words::before { content: ''; position: fixed; inset: auto 0 0 0; height: 60svh; z-index: -1; background: linear-gradient(to top, rgb(11 15 26 / 0.7), transparent); pointer-events: none; }
+/* On a wide screen the words are on the left and the lantern on the right, so the scrim keeps to the left. */
+@media (min-aspect-ratio: 1/1) {
+  html[data-mode='live'] .words::before { -webkit-mask-image: linear-gradient(to right, #000 30rem, transparent 56rem); mask-image: linear-gradient(to right, #000 30rem, transparent 56rem); }
+}
+/* On a phone the words take the lowest 28% of the screen, so a shorter scrim leaves the road above them lit. */
+@media (max-aspect-ratio: 1/1) {
+  html[data-mode='live'] .words::before { height: 42svh; }
+}
+
+/* Once the clock runs, each block shows itself by its own windows (ScrubWords), not by the active beat. */
+html[data-mode='live'][data-scrub] .beat .words { opacity: 1; transition: none; }
+/* Once the clock runs, a block is pinned to the screen and shown only by its own windows, so the words
+   never move with scroll and two beats' words share one place. The block lets touches through; a real
+   control in it takes them back. */
+html[data-mode='live'][data-scrub] .beat .words { position: fixed; inset: 0; height: 100svh; z-index: 2; pointer-events: none; }
+html[data-mode='live'][data-scrub] .words a, html[data-mode='live'][data-scrub] .words button, html[data-mode='live'][data-scrub] .words input, html[data-mode='live'][data-scrub] .words select, html[data-mode='live'][data-scrub] .words textarea { pointer-events: auto; }
+
+/* The map ending's words (#1390): small, at the top left, clear of the trip. On a phone they sit at the bottom over the strip
+   of legs and leave before the first card. */
+.beat[data-beat='map'] .words h2 { font-size: clamp(24px, 2.4vw, 36px); line-height: 1.1; max-width: 26rem; }
+html:not([data-mode='live']) .beat[data-beat='map'] .words { padding-bottom: 92px; }
+@media (min-aspect-ratio: 1/1) {
+  html[data-mode='live'] .beat[data-beat='map'] .words { justify-content: flex-start; gap: 8px; }
+  html[data-mode='live'] .beat[data-beat='map'] .words::before { display: none; }
+}
+@media (max-aspect-ratio: 1/1) {
+  html[data-mode='live'] .beat[data-beat='map'] .words { padding-bottom: 92px; }
+}
+
+/* The phone's words (#1391): beside it on a wide screen, above it on a phone. What a screen is waiting for sits under its words. */
+.beat[data-beat^='p'] .words h2 { font-size: clamp(30px, 4.2vw, 60px); letter-spacing: -0.03em; text-wrap: pretty; }
+.beat[data-beat^='p'] .label { order: 1; align-self: flex-start; margin-top: 4px; padding: 4px 12px; border: 1px solid #59607a; border-radius: 999px; font-size: 13px; letter-spacing: 0; opacity: 1; }
+html[data-mode='live'] .beat[data-beat^='p'] .words::before, html[data-mode='live'] .beat[data-beat='end'] .words::before { display: none; }
+@media (min-width: 761px) and (min-aspect-ratio: 1/1) {
+  html[data-mode='live'] .beat[data-beat^='p'] .words { left: 54vw; right: auto; width: min(42vw, 600px); padding: 0; justify-content: center; }
+}
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  html[data-mode='live'] .beat[data-beat^='p'] .words { justify-content: flex-start; padding-top: 76px; gap: 8px; }
+}
+@media (max-width: 340px) {
+  html[data-mode='live'] .beat[data-beat^='p'] .words { padding-top: 58px; gap: 4px; }
+  .beat[data-beat^='p'] .words h2 { font-size: 24px; }
+  .beat[data-beat^='p'] .label { padding: 2px 10px; font-size: 12px; }
+  .beat[data-beat^='p'] .words .under { font-size: 15px; line-height: 1.35; }
+}
+/* The stills layout's phone: the app's screen in a plain dark frame, on the right, or over the words on a phone. */
+.phone-still { position: absolute; right: 12vw; top: 50%; translate: 0 -50%; height: min(78svh, 760px); aspect-ratio: 390 / 848; padding: 8px; border-radius: 44px; background: #05070c; box-shadow: 0 0 0 1.5px #3a4462; }
+.phone-still > img { object-fit: cover; border-radius: 36px; }
+.phone-still > img.trip { position: absolute; left: 4%; top: 2%; width: 92%; height: auto; border-radius: 11% / 28%; }
+html[data-mode='live'] .phone-still { display: none; }
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .phone-still { right: auto; left: 50%; top: 68px; translate: -50% 0; height: 56svh; border-radius: 32px; }
+  .phone-still > img { border-radius: 25px; }
+}
+
+/* The cream page the last screen becomes (#1391). The header's wordmark turns dark on it. */
+.beat[data-beat='end'] .plate, .cream { background: var(--ink); }
+html[data-mode='live'] .beat[data-beat='end'] .plate { background: none; }
+html[data-mode='live'] .cream { position: fixed; inset: 0; z-index: 2; visibility: hidden; }
+.beat[data-beat='end'] .words { color: #231c14; }
+/* Over the phone's canvas, so they arrive while its last screen is still opening. */
+html[data-mode='live'][data-scrub] .beat[data-beat='end'] .words { z-index: 4; }
+/* The sign-up (#925): the reasons on the left and a form of four steps on the right, all on one screen. */
+.beat[data-beat='end'] .words { max-width: none; width: 100%; padding: 76px 6vw 20px; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
+.join { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px clamp(28px, 7vw, 110px); align-items: center; width: 100%; max-width: 1180px; margin: 0 auto; }
+html[data-mode='live'][data-scrub] .words .join :is(form, a, button) { pointer-events: auto; }
+.pitch h2 { margin: 0 0 18px; font-size: clamp(40px, min(5.6vw, 11svh), 80px); line-height: 0.98; letter-spacing: -0.035em; }
+.pitch h2 em { display: block; font-family: var(--serif); font-weight: 400; letter-spacing: -0.01em; }
+.pitch p { margin: 0 0 14px; max-width: 46ch; font-size: 17px; line-height: 1.45; }
+.pitch dl { margin: 22px 0 0; border-top: 1px solid #cfc4b0; }
+.pitch dl div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid #cfc4b0; }
+.pitch dt { font-weight: 700; }
+.pitch dd { margin: 0; text-align: right; }
+.pitch .small { margin: 12px 0 0; font-size: 13.5px; opacity: 0.8; }
+.pitch .credits { margin: 12px 0 0; font-size: 12px; }
+.pitch .begin { display: none; }
+.join form { display: grid; gap: 14px; align-content: start; padding: 24px 26px; border-radius: 24px; background: #fffaf0; box-shadow: 0 8px 30px rgb(80 60 20 / 0.1); font-size: 16px; line-height: 1.4; }
+/* With scripts off nothing could be sent, so there is no form. */
+html:not([data-mode]) .join :is(form, .begin) { display: none; }
+.join .prog { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 13.5px; }
+.join .bars { display: flex; gap: 5px; flex: 0 1 150px; }
+.join .bars i { flex: 1; height: 4px; border-radius: 2px; background: #ddd2bd; transition: background 0.3s; }
+.join .bars i.on { background: #231c14; }
+.join .step { position: relative; display: grid; gap: 18px; align-content: start; min-height: 318px; animation: step 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.join .step[data-way='-1'] { --way: -1; }
+@keyframes step { from { opacity: 0; transform: translateX(calc(var(--way, 1) * 22px)); } }
+.join h3 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+.join fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.join legend, .join .field b { display: block; margin-bottom: 8px; padding: 0; font-weight: 700; }
+.join small { margin-left: 4px; font-size: 13.5px; font-weight: 400; opacity: 0.75; }
+.join .seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.join .seg label { position: relative; cursor: pointer; }
+.join .seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.join .seg span { display: block; padding: 8px 15px; border: 1.5px solid #b9ad97; border-radius: 999px; line-height: 1.3; }
+.join .seg input:checked + span { background: #231c14; border-color: #231c14; color: #fff; }
+.join .seg input[type='checkbox']:checked + span::before { content: '✓'; margin-right: 7px; }
+.join .field { display: block; min-width: 0; }
+.join .hintline { margin: 0; font-size: 14.5px; opacity: 0.85; }
+.join .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.join :is(.field input, .field textarea, .field select) { display: block; width: 100%; padding: 11px 14px; border: 1.5px solid #b9ad97; border-radius: 14px; background: #fff; color: inherit; font: inherit; }
+.join .field textarea { resize: none; }
+.join .field select { appearance: none; padding-right: 38px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23231c14' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center; }
+.join .field select[data-empty] { color: #6d6354; }
+.join :is(input, select, textarea, button, a):focus-visible, .join .seg input:focus-visible + span { outline: 3px solid #d98a1f; outline-offset: 2px; }
+.join .trap { position: absolute; left: -9999px; }
+.join .consent { margin: 0; font-size: 13.5px; opacity: 0.85; }
+.join .ticks { display: grid; gap: 12px; }
+.join .ticks label { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.join .ticks input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: #231c14; }
+.join .need { margin: 0; min-height: 21px; font-size: 14px; font-weight: 600; color: #a3210f; }
+.join .nav { display: flex; gap: 10px; }
+.join .nav button, .pitch .begin { padding: 15px 22px; border: 0; border-radius: 999px; background: #231c14; color: #fdf6e8; font: 700 17px/1.2 var(--sans); cursor: pointer; }
+.join .nav button[type='submit'] { flex: 1; }
+.join .nav button:disabled { opacity: 0.6; cursor: default; }
+.join .nav .quiet { border: 1.5px solid #b9ad97; background: none; color: #231c14; }
+.join .nav .first { display: none; }
+.join .link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.join .already { margin: 0; text-align: center; font-size: 13.5px; }
+.join .result { padding: 40px 10px; text-align: center; outline: none; }
+.join .glad { width: 84px; margin: 14px auto 34px; }
+.join .glad > div { position: relative; aspect-ratio: 601 / 703; transform-origin: 50% 99%; }
+.join .glad img { position: absolute; max-width: none; height: auto; }
+.join .glad .unlit { inset: 0; width: 100%; opacity: 0; }
+/* It comes in unlit, then lights: the smiling picture and its glow rise under the unlit one as that goes. */
+@media (prefers-reduced-motion: no-preference) {
+  .join .glad[data-plays] { animation: glad-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .join .glad .unlit { animation: glad-unlit 0.75s ease-in; }
+  .join .glad[data-plays] .happy { animation: glad-lit 0.75s ease-in; }
+  /* The arrow draws itself, stops, then draws again. */
+  .join .ask .arrow path { stroke-dasharray: 1; animation: draw 3.6s ease-in-out infinite; }
+  .join .ask .arrow path + path { animation-name: tip; }
+}
+@keyframes glad-in { from { opacity: 0; transform: translateY(18px); } }
+@keyframes glad-unlit { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes glad-lit { 0%, 35% { opacity: 0; } }
+@keyframes draw { 0% { stroke-dashoffset: 1; } 22%, 100% { stroke-dashoffset: 0; } }
+@keyframes tip { 0%, 20% { stroke-dashoffset: 1; opacity: 0; } 21% { opacity: 1; } 32%, 100% { stroke-dashoffset: 0; opacity: 1; } }
+.join .result > b { display: block; margin: 10px 0 6px; font-size: 28px; letter-spacing: -0.02em; }
+.join .more { margin-top: 26px; padding-top: 22px; border-top: 1px solid #e2d8c4; }
+.join .more b { display: block; margin-bottom: 4px; font-size: 19px; }
+.join .survey { display: block; padding: 13px 22px; border: 1.5px solid #231c14; border-radius: 999px; color: inherit; font-weight: 700; text-align: center; text-decoration: none; transition: background 0.2s, color 0.2s; }
+.join .survey:hover { background: #231c14; color: #fdf6e8; }
+.join .more .survey { margin-top: 16px; }
+.join .ask { display: grid; grid-template-columns: auto 64px 1fr; align-items: end; width: fit-content; margin-top: 18px; }
+.join .ask .note { padding-bottom: 22px; font: italic 400 25px/1.1 var(--serif); opacity: 1; }
+.join .ask .arrow { width: 58px; height: 42px; margin: 0 0 5px 8px; fill: none; stroke: #c9781a; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.join .ask .survey { grid-column: 1 / -1; }
+@media (min-width: 761px) and (max-height: 740px) {
+  .beat[data-beat='end'] .words { padding-top: 62px; padding-bottom: 12px; }
+  .pitch h2 { font-size: 56px; margin-bottom: 12px; }
+  .pitch dl { margin-top: 14px; }
+  .pitch dl div { padding: 8px 0; }
+  .join form { padding: 18px 24px; gap: 10px; }
+  .join .step { gap: 13px; min-height: 300px; }
+}
+/* Under 960 px, a phone either way up or a small tablet, the reasons and the form take turns. */
+@media (max-width: 960px) {
+  .beat[data-beat='end'] .words { padding: 70px 20px 16px; align-items: start; }
+  .join { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
+  .pitch h2 { font-size: 38px; margin-bottom: 10px; }
+  .pitch p { font-size: 15.5px; margin-bottom: 8px; }
+  .pitch dl { margin-top: 12px; font-size: 14.5px; }
+  .pitch dl div { padding: 6px 0; }
+  .pitch .begin { display: block; width: 100%; margin-top: 20px; }
+  .join:not([data-open]) form, .join[data-open] .pitch { display: none; }
+  .join form { padding: 20px; }
+  .join .step { min-height: 0; gap: 14px; }
+  .join .names { grid-template-columns: 1fr; }
+  .join .two:has(> :only-child) { grid-template-columns: 1fr; }
+  .join .nav .first { display: block; }
+}
+@media (max-width: 760px) and (max-height: 720px) {
+  .beat[data-beat='end'] .words { padding-top: 58px; }
+  .pitch h2 { font-size: 32px; margin-bottom: 8px; }
+  .pitch p { font-size: 14.5px; line-height: 1.35; margin-bottom: 6px; }
+  .pitch dl { margin-top: 8px; }
+  .pitch dl div { padding: 4px 0; }
+  .pitch .small, .pitch .credits { margin-top: 8px; }
+  .pitch .begin { margin-top: 12px; padding: 12px 22px; }
+  .join .ask { grid-template-columns: auto 48px 1fr; margin-top: 10px; }
+  .join .ask .note { padding-bottom: 14px; font-size: 21px; }
+  .join .ask .arrow { width: 42px; height: 30px; margin-bottom: 3px; }
+  .join .ask .survey { padding: 9px 20px; }
+}
+/* A phone on its side, or one too short for a step: what does not fit scrolls inside its own block, and the page after it. */
+@media (max-height: 620px) {
+  html[data-mode='live'][data-scrub] .beat[data-beat='end'] .words { top: 58px; height: calc(100svh - 58px); padding-top: 4px; overflow-y: auto; align-items: safe center; }
+  html[data-mode='live'][data-scrub] .words .join { pointer-events: auto; }
+  .join form { padding: 14px 18px; gap: 8px; }
+  .join .step { min-height: 0; }
+}
+/* The smallest phones have no room for the line over the survey button. */
+@media (max-width: 760px) and (max-height: 600px) {
+  .join .ask { margin-top: 8px; }
+  .join .ask :is(.note, .arrow) { display: none; }
+}
+@media (max-width: 760px) and (max-height: 720px) {
+  .beat[data-beat='end'] .words:has([data-open]) { padding: 62px 14px 8px; }
+  .join form { padding: 14px 16px; gap: 6px; }
+  .join .step { gap: 9px; }
+  .join .consent { font-size: 12.5px; }
+}
+.credits { margin: 10px 0 0; font-size: 12px; line-height: 1.5; }
+.credits a { color: inherit; }
+html[data-paper] #top .mark, html[data-mode='stills'][data-beat='end'] #top .mark { color: #231c14; }
+@media (prefers-reduced-motion: reduce) {
+  .lit, .words, #stage { transition: none !important; }
+  .lantern, .join .step { animation: none; }
+}
+
+/* The scroll hint: a small label at the bottom centre that fades in when the page has sat still
+   (IdleHint), with a thin line drawn down beneath it, while the lantern bobs. It is kept to the strip under the words (their bottom padding is 48px,
+   more where the screen has a safe area), since the words' last line can run low on a phone. */
+.scroll-hint { position: fixed; left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 5; margin: 0; translate: -50% 0; font: 500 11px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.24em; text-transform: uppercase; color: #f4efe4; opacity: 0; transition: opacity 0.6s ease; pointer-events: none; }
+.scroll-hint::after { content: ''; display: block; width: 1px; height: 12px; margin: 6px auto 0; background: linear-gradient(#f4efe4, transparent); }
+html[data-mode='live'][data-idle] .scroll-hint { opacity: 0.7; }
+
+/* The loader (#1095): the app's own lantern, unlit, fills with light from the bottom as the scene's files
+   really arrive (Loader). It is in the server HTML and shown only in live mode while data-loading is on
+   <html>; the stills fallback never shows it, and its pictures are backgrounds, so that fallback never
+   fetches them. Full, the lantern becomes the smiling one and its light opens out onto the page. */
+#loader { display: none; }
+html[data-mode='live'][data-loading] #loader { display: block; position: fixed; inset: 0; z-index: 100; background: radial-gradient(120% 90% at 50% 42%, #151b2c 0%, #0b0f1a 55%, #070910 100%); }
+#loader .lan { position: absolute; left: 50%; top: 44%; translate: -50% -50%; width: min(34vw, 25vh); aspect-ratio: 601 / 703; }
+#loader .lan > div { position: absolute; background-repeat: no-repeat; background-size: 100% 100%; }
+#loader .unlit, #loader .lit { inset: 0; }
+html[data-mode='live'] #loader .unlit { background-image: url('/loader-unlit.webp'); filter: brightness(0.32) saturate(0.55); }
+/* Dark until Loader's first frame, so the lit paper never shows whole before the light has risen. */
+html[data-mode='live'] #loader .lit { background-image: url('/loader-lit.webp'); opacity: 0; }
+/* The smiling picture is placed by Loader (lib/loader.ts happyPlacement) so its lantern covers the lit one's. */
+html[data-mode='live'] #loader .happy { background-image: url('/loader-happy.webp'); aspect-ratio: 880 / 920; opacity: 0; }
+#loader .glow { inset: -45%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 176, 96, 0.38), rgba(255, 176, 96, 0)); opacity: 0; }
+#loader .cap { position: absolute; left: 0; right: 0; top: calc(44% + min(34vw, 25vh) * 703 / 601 / 2 + 28px); text-align: center; color: #f4efe4; pointer-events: none; transition: opacity 0.5s ease; }
+#loader .word { font-family: var(--serif); font-size: 30px; letter-spacing: 0.02em; opacity: 0; transition: opacity 1.2s ease; }
+#loader .word sup { font-size: 0.32em; vertical-align: 1.2em; margin-left: 1px; }
+#loader .pct { margin-top: 10px; font: 500 11px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.24em; color: #d8c7ad; opacity: 0; transition: opacity 1.2s ease; font-variant-numeric: tabular-nums; }
+#loader.on .word { opacity: 0.92; }
+#loader.on .pct { opacity: 0.55; }
+#loader.out .cap { opacity: 0; }
+/* Held still under the loader; a reload part way down is put back where it was by the browser. */
+html[data-loading] body { overflow: hidden; }
+
+/* The intro (#1095): the wordmark writes in, then a hand carries the lantern in, sets it beside the
+   wordmark, lets go and withdraws, and the lantern lights. The header's own wordmark and lantern are
+   hidden from the first paint, so neither shows in its place before its moment; Intro shows the lantern
+   (inline) once the carry starts and removes data-intro at the end, when the 2D lantern hands over to the 3D one. */
+html[data-intro] #stage { opacity: 0 !important; transition: none !important; }
+html[data-intro] #top .lantern, html[data-intro][data-mode='live'][data-stage='ready'] #top .lantern { opacity: 1; visibility: hidden; animation: none; transition: none; }
+html[data-intro] #top .lantern .lit { transition: none; }
+html[data-intro] #top .mark { visibility: hidden; }
+.intro-mark { position: fixed; z-index: 11; pointer-events: none; font-family: var(--serif); font-size: 26px; line-height: 1; letter-spacing: 0.01em; white-space: pre; }
+.intro-mark .ch { display: inline-block; opacity: 0; }
+.intro-hand { position: fixed; z-index: 12; left: 0; top: 0; pointer-events: none; }
+.intro-hand img { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); }
+.intro-hand .open { opacity: 0; }

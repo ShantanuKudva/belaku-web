@@ -1,0 +1,5 @@
+.next/
+out/
+*.tsbuildinfo
+# The night map's raw OpenStreetMap dump (#992), fetched by make-map.mjs and rebuilt from it.
+.map-cache/
