@@ -42,27 +42,45 @@ export function tripQuestions(a: Answers): { by: string; when: string } {
   return { by: 'They usually travel by', when: onlyEmployer(a) ? 'My team usually travels' : "They're usually out" };
 }
 
-export const isEmail = (s: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim()) && s.trim().length <= 254;
+/** A complete address at any provider, a work one too: a name, an @, and a domain with a dot and an ending. Whether it exists only an email can tell. */
+export function isEmail(s: string): boolean {
+  const e = s.trim();
+  const [name, domain, more] = e.split('@');
+  return e.length <= 254 && more === undefined && !!name && !!domain && name.length <= 64
+    && /^[^\s.,;:<>()[\]"\\]+(\.[^\s.,;:<>()[\]"\\]+)*$/.test(name)
+    && /^([\p{L}\p{N}]([\p{L}\p{M}\p{N}-]*[\p{L}\p{M}\p{N}])?\.)+(\p{L}[\p{L}\p{M}]+|xn--[a-z0-9-]+)$/iu.test(domain);
+}
 
-/** The first thing step `n` still needs: the field to go to and what to say. Null when it can be left. */
-export function missing(n: number, a: Answers): { field: keyof Answers; say: string } | null {
+/** Any script and any length, so long as it has a letter and is not an address or a link. */
+export const isName = (s: string): boolean => /\p{L}/u.test(s) && !/@|:\/\/|www\./i.test(s);
+
+export type Problems = Partial<Record<keyof Answers, string>>;
+const EMAIL_NEEDED = 'Add your email.';
+const EMAIL_WRONG = 'Add a full email address, like name@example.com.';
+export const emailProblem = (email: string): string | undefined => (!email.trim() ? EMAIL_NEEDED : isEmail(email) ? undefined : EMAIL_WRONG);
+
+/** Everything step `n` still needs, each with what to say under it (docs/page.md, "The form's checks"), in the order they are asked. Empty when it can be left. */
+export function problems(n: number, a: Answers): Problems {
+  const p: Problems = {};
   if (n === 0) {
-    if (!a.want.length) return { field: 'want', say: 'Pick what you want to do.' };
-    if (!a.who.length) return { field: 'who', say: 'Pick who you are.' };
-    if (!onlyEmployer(a) && !a.phone) return { field: 'phone', say: 'Pick your phone.' };
-    if (isEmployer(a) && !a.company.trim()) return { field: 'company', say: 'Add your company.' };
+    if (!a.want.length) p.want = 'Pick at least one.';
+    if (!a.who.length) p.who = 'Pick at least one.';
+    if (!onlyEmployer(a) && !a.phone) p.phone = 'Pick your phone.';
+    if (isEmployer(a) && !/[\p{L}\p{N}]/u.test(a.company)) p.company = 'Add your company.';
   }
   if (n === 2) {
-    if (!a.name.trim()) return { field: 'name', say: 'Add your name.' };
-    if (!isEmail(a.email)) return { field: 'email', say: 'Add a full email address.' };
-    if (!a.age) return { field: 'age', say: 'Choose your age.' };
-    if (!a.gender) return { field: 'gender', say: 'Choose your gender.' };
+    if (!a.name.trim()) p.name = 'Add your name.';
+    else if (!isName(a.name)) p.name = 'Add your name, in letters.';
+    const email = emailProblem(a.email);
+    if (email) p.email = email;
+    if (!a.age) p.age = 'Choose your age.';
+    if (!a.gender) p.gender = 'Choose your gender.';
   }
   if (n === 3) {
-    if (!a.agree) return { field: 'agree', say: 'Tick both boxes to join.' };
-    if (!a.adult) return { field: 'adult', say: 'Tick both boxes to join.' };
+    if (!a.agree) p.agree = 'Tick this to join.';
+    if (!a.adult) p.adult = 'You need to be 18 or older to join.';
   }
-  return null;
+  return p;
 }
 
 /** What is sent: only what was asked of this person, and no answer that was left empty. */

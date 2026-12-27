@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type
 import { newWatch, type Awake } from '../lib/awake';
 import {
   AGE, AREA, CONSENT, EMPTY, GENDER, OUT_WHEN, PHONE, STEPS, SURVEY, TEAM_SIZE, TRAVEL_BY, WANT, WHO,
-  answers, isEmail, isEmployer, join, leave, missing, onlyEmployer, tripQuestions, type Answers,
+  answers, emailProblem, isEmployer, join, leave, onlyEmployer, problems, tripQuestions, type Answers, type Problems,
 } from '../lib/signup';
 import { GLAD_AFTER_MS, GLAD_MS, gladFrames } from '../lib/glad';
 import { happyPlacement } from '../lib/loader';
@@ -24,7 +24,10 @@ export function SignUp({ children }: { children?: ReactNode }) {
   const [step, setStep] = useState(0);
   const [way, setWay] = useState(1);
   const [phase, setPhase] = useState<Phase>('form');
-  const [say, setSay] = useState('');
+  /** Whether she has tried to leave this step, after which everything it still needs is shown. */
+  const [tried, setTried] = useState(false);
+  /** Boxes she has filled in and left. */
+  const [seen, setSeen] = useState<readonly (keyof Answers)[]>([]);
   /** On a phone: whether the form has the screen. */
   const [open, setOpen] = useState(false);
   const awake = useSyncExternalStore(watch.subscribe, watch.state, atFirst);
@@ -40,19 +43,20 @@ export function SignUp({ children }: { children?: ReactNode }) {
   }, [step, open, phase]);
 
   const set = <K extends keyof Answers>(k: K, v: Answers[K]) => {
-    setSay('');
     setA((was) => ({ ...was, [k]: v }));
   };
   const toggle = (k: Lists, v: string) => set(k, a[k].includes(v) ? a[k].filter((x) => x !== v) : [...a[k], v]);
   const go = (n: number) => {
     moved.current = true;
     setWay(n < step ? -1 : 1);
-    setSay('');
+    setTried(false);
+    setSeen([]);
     setStep(n);
   };
   const turn = (p: Phase) => {
     moved.current = true;
-    setSay('');
+    setTried(false);
+    setSeen([]);
     setPhase(p);
   };
 
@@ -64,21 +68,27 @@ export function SignUp({ children }: { children?: ReactNode }) {
     setPhase('leaving');
     turn((await leave(a.email)) ? 'left' : 'leave-failed');
   };
+  const leavingList = phase === 'leave' || phase === 'leaving' || phase === 'leave-failed';
+  const mail = emailProblem(a.email);
+  const needs: Problems = leavingList ? (mail ? { email: mail } : {}) : problems(step, a);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (phase === 'sending' || phase === 'leaving') return;
-    if (phase === 'leave' || phase === 'leave-failed') {
-      if (isEmail(a.email)) void sendLeave();
-      else setSay('Add a full email address.');
-      return;
-    }
-    const need = missing(step, a);
-    if (need) {
-      setSay(need.say);
-      form.current?.querySelector<HTMLElement>(`[name="${need.field}"]`)?.focus({ preventScroll: true });
-    } else if (step < STEPS - 1) go(step + 1);
+    const first = (Object.keys(needs) as (keyof Answers)[])[0];
+    if (first) {
+      setTried(true);
+      // No preventScroll: on a short phone the first one may be out of sight in the form's own block.
+      form.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+    } else if (leavingList) void sendLeave();
+    else if (step < STEPS - 1) go(step + 1);
     else void send();
   };
+  /** What to show under a question now: after a try to go on, or for a box she filled in wrongly and left. */
+  const wrong = (k: keyof Answers): string | undefined => (tried || (seen.includes(k) && a[k] !== '') ? needs[k] : undefined);
+  const error = (k: keyof Answers) => (wrong(k) ? <span className="wrong" id={`wrong-${k}`}>{wrong(k)}</span> : null);
+  const marks = (k: keyof Answers) => ({ 'aria-invalid': wrong(k) ? true : undefined, 'aria-describedby': wrong(k) ? `wrong-${k}` : undefined });
+  /** After the press that took her out of the box has landed, so the message never moves the button from under it. */
+  const left = (k: keyof Answers) => () => void setTimeout(() => setSeen((was) => (was.includes(k) ? was : [...was, k])), 250);
 
   const pills = (k: Lists, options: Options, legend: string) => (
     <fieldset>
@@ -86,31 +96,33 @@ export function SignUp({ children }: { children?: ReactNode }) {
       <div className="seg">
         {options.map(([v, label]) => (
           <label key={v}>
-            <input type="checkbox" name={k} value={v} checked={a[k].includes(v)} onChange={() => toggle(k, v)} />
+            <input type="checkbox" name={k} value={v} checked={a[k].includes(v)} onChange={() => toggle(k, v)} {...marks(k)} />
             <span>{label}</span>
           </label>
         ))}
       </div>
+      {error(k)}
     </fieldset>
   );
   const select = (k: 'area' | 'team_size' | 'age' | 'gender', options: Options, label: string) => (
     <label className="field">
       <b>{label}</b>
-      <select name={k} value={a[k]} data-empty={a[k] === '' || undefined} onChange={(e) => set(k, e.target.value)}>
+      <select name={k} value={a[k]} data-empty={a[k] === '' || undefined} onChange={(e) => set(k, e.target.value)} {...marks(k)}>
         <option value="">Choose</option>
         {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
       </select>
+      {error(k)}
     </label>
   );
   const email = (
     <label className="field">
       <b>Email</b>
-      <input type="email" name="email" autoComplete="email" maxLength={254} value={a.email} onChange={(e) => set('email', e.target.value)} />
+      <input type="email" name="email" autoComplete="email" maxLength={254} value={a.email} onChange={(e) => set('email', e.target.value)} onBlur={left('email')} {...marks('email')} />
+      {error('email')}
     </label>
   );
   const asks = tripQuestions(a);
   const busy = phase === 'sending' || phase === 'leaving';
-  const leavingList = phase === 'leave' || phase === 'leaving' || phase === 'leave-failed';
   const done = phase === 'joined' || phase === 'left';
   const last = step === STEPS - 1;
   const [first, second] = (WORDS.end.headline ?? '').split(/(?<=\.) /);
@@ -183,15 +195,16 @@ export function SignUp({ children }: { children?: ReactNode }) {
                           <div className="seg">
                             {PHONE.map(([v, label]) => (
                               <label key={v}>
-                                <input type="radio" name="phone" value={v} checked={a.phone === v} onChange={() => set('phone', v)} />
+                                <input type="radio" name="phone" value={v} checked={a.phone === v} onChange={() => set('phone', v)} {...marks('phone')} />
                                 <span>{label}</span>
                               </label>
                             ))}
                           </div>
+                          {error('phone')}
                         </fieldset>
                       )}
                       {isEmployer(a) ? (
-                        <label className="field"><b>Company</b><input type="text" name="company" autoComplete="organization" maxLength={120} value={a.company} onChange={(e) => set('company', e.target.value)} /></label>
+                        <label className="field"><b>Company</b><input type="text" name="company" autoComplete="organization" maxLength={120} value={a.company} onChange={(e) => set('company', e.target.value)} onBlur={left('company')} {...marks('company')} />{error('company')}</label>
                       ) : null}
                     </>
                   ) : null}
@@ -209,7 +222,7 @@ export function SignUp({ children }: { children?: ReactNode }) {
                   {step === 2 ? (
                     <>
                       <div className="two names">
-                        <label className="field"><b>Name</b><input type="text" name="name" autoComplete="name" maxLength={80} value={a.name} onChange={(e) => set('name', e.target.value)} /></label>
+                        <label className="field"><b>Name</b><input type="text" name="name" autoComplete="name" maxLength={80} value={a.name} onChange={(e) => set('name', e.target.value)} onBlur={left('name')} {...marks('name')} />{error('name')}</label>
                         {email}
                       </div>
                       <div className="two">
@@ -226,15 +239,15 @@ export function SignUp({ children }: { children?: ReactNode }) {
                       </label>
                       <p className="consent">{CONSENT} You can <button type="button" className="link" onClick={() => turn('leave')}>leave the list</button> at any time.</p>
                       <div className="ticks">
-                        <label><input type="checkbox" name="agree" checked={a.agree} onChange={(e) => set('agree', e.target.checked)} />I agree.</label>
-                        <label><input type="checkbox" name="adult" checked={a.adult} onChange={(e) => set('adult', e.target.checked)} />I am 18 or older.</label>
+                        <label><input type="checkbox" name="agree" checked={a.agree} onChange={(e) => set('agree', e.target.checked)} {...marks('agree')} />I agree.{error('agree')}</label>
+                        <label><input type="checkbox" name="adult" checked={a.adult} onChange={(e) => set('adult', e.target.checked)} {...marks('adult')} />I am 18 or older.{error('adult')}</label>
                       </div>
                     </>
                   ) : null}
                 </div>
               </>
             )}
-            <p className="need" role="alert">{phase === 'failed' ? "Your sign-up didn't go through." : phase === 'leave-failed' ? "That didn't go through. You're still on the list." : say}</p>
+            <p className="need" role="alert">{phase === 'failed' ? "Your sign-up didn't go through." : phase === 'leave-failed' ? "That didn't go through. You're still on the list." : ''}</p>
             <div className="nav">
               <button type="button" className={`quiet${step === 0 && !leavingList ? ' first' : ''}`} disabled={busy} onClick={() => (leavingList ? turn('form') : step > 0 ? (setPhase('form'), go(step - 1)) : setOpen(false))}>Back</button>
               <button type="submit" disabled={busy}>{busy ? 'Sending...' : phase === 'failed' || phase === 'leave-failed' ? 'Retry' : leavingList ? 'Leave the list' : last ? 'Join the list' : 'Next'}</button>

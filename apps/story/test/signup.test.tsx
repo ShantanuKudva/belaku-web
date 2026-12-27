@@ -1,7 +1,7 @@
 // The sign-up (#925; docs/adr/landing-and-waitlist.md sections 2 and 3).
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AGE, API, AREA, CONSENT, CONSENT_VERSION, EMPTY, GENDER, OUT_WHEN, PHONE, SURVEY, TEAM_SIZE, TRAVEL_BY, WANT, WHO, entry, isEmail, join, leave, missing, tripQuestions, type Answers } from '../lib/signup';
+import { AGE, API, AREA, CONSENT, CONSENT_VERSION, EMPTY, GENDER, OUT_WHEN, PHONE, SURVEY, TEAM_SIZE, TRAVEL_BY, WANT, WHO, entry, isEmail, isName, join, leave, problems, tripQuestions, type Answers } from '../lib/signup';
 
 const story = new URL('..', import.meta.url).pathname;
 const sql = readFileSync(`${story}signups.sql`, 'utf8');
@@ -12,19 +12,20 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('the steps', () => {
   it('ask for what they need, one thing at a time, and the second for nothing', () => {
-    expect(missing(0, EMPTY)?.field).toBe('want');
-    expect(missing(0, { ...EMPTY, want: ['wait'] })?.field).toBe('who');
-    expect(missing(0, { ...EMPTY, want: ['wait'], who: ['guardian'] })?.field).toBe('phone');
-    expect(missing(1, EMPTY)).toBeNull();
-    expect(missing(2, EMPTY)?.field).toBe('name');
-    expect(missing(3, { ...full, adult: false })?.field).toBe('adult');
-    for (const n of [0, 1, 2, 3]) expect(missing(n, full)).toBeNull();
+    expect(Object.keys(problems(0, EMPTY))).toEqual(['want', 'who', 'phone']);
+    expect(Object.keys(problems(0, { ...EMPTY, want: ['wait'] }))).toEqual(['who', 'phone']);
+    expect(Object.keys(problems(0, { ...EMPTY, want: ['wait'], who: ['guardian'] }))).toEqual(['phone']);
+    expect(problems(1, EMPTY)).toEqual({});
+    expect(Object.keys(problems(2, EMPTY))).toEqual(['name', 'email', 'age', 'gender']);
+    expect(Object.keys(problems(3, { ...full, adult: false }))).toEqual(['adult']);
+    expect(Object.keys(problems(3, EMPTY))).toEqual(['agree', 'adult']);
+    for (const n of [0, 1, 2, 3]) expect(problems(n, full)).toEqual({});
   });
   it('ask an employer for the company, and only one who also travels or guards for a phone', () => {
     const boss = { ...EMPTY, want: ['wait'], who: ['employer'] };
-    expect(missing(0, boss)?.field).toBe('company');
-    expect(missing(0, { ...boss, company: 'Acme' })).toBeNull();
-    expect(missing(0, { ...boss, who: ['employer', 'guardian'], company: 'Acme' })?.field).toBe('phone');
+    expect(Object.keys(problems(0, boss))).toEqual(['company']);
+    expect(problems(0, { ...boss, company: 'Acme' })).toEqual({});
+    expect(Object.keys(problems(0, { ...boss, who: ['employer', 'guardian'], company: 'Acme' }))).toEqual(['phone']);
   });
   it('word the trip questions for whoever answers', () => {
     expect(tripQuestions({ ...EMPTY, who: ['traveller', 'employer'] }).by).toBe('I usually travel by');
@@ -32,8 +33,17 @@ describe('the steps', () => {
     expect(tripQuestions({ ...EMPTY, who: ['employer'] }).when).toBe('My team usually travels');
   });
   it('know an email from a slip', () => {
-    for (const e of ['a@b.co', ' a.b+c@d.org ']) expect(isEmail(e), e).toBe(true);
-    for (const e of ['', 'a', 'a@b', 'a b@c.co', '@b.co']) expect(isEmail(e), e).toBe(false);
+    for (const e of ['a@b.co', ' a.b+c@d.org ', 'name@company.co.in', 'a.b+c@sub.company.in', "o'neil@work-place.com", 'a@ಕನ್ನಡ.ಭಾರತ']) expect(isEmail(e), e).toBe(true);
+    for (const e of ['', 'a', 'a@b', 'a b@c.co', '@b.co', 'a..b@c.co', '.a@b.co', 'a.@b.co', 'a@-b.co', 'a@b.c', 'a@@b.co', 'a@b.co.', 'a@b.co,', 'a@b..co', 'a@1.2.3.4']) expect(isEmail(e), e).toBe(false);
+  });
+  it('take a name in any script, and not a number or a link', () => {
+    for (const n of ['M', 'Meera', "D'Souza", 'ಮೀರಾ', 'मीरा']) expect(isName(n), n).toBe(true);
+    for (const n of ['', '123', '...', 'a@b.co', 'https://b.co', 'www.b.co']) expect(isName(n), n).toBe(false);
+  });
+  it('say only what docs/page.md lists', () => {
+    const said = [0, 2, 3].flatMap((n) => [EMPTY, { ...EMPTY, who: ['employer'], name: '1', email: 'a' }].flatMap((a) => Object.values(problems(n, a))));
+    expect(said.length).toBeGreaterThan(12);
+    for (const w of said) expect(adr, w).toContain(`| ${w} |`);
   });
 });
 

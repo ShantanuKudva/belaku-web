@@ -54,6 +54,25 @@ The page asks the waitlist's database for an answer as soon as it opens. The for
 | No answer yet | Opening the list... |
 | No answer after two tries | **The list isn't open right now.** Try again in a few minutes. Button: Try again |
 
+## The form's checks
+
+Each shows under its own question when Next is pressed, all of a step's at once, or on leaving a box that was filled in wrongly. It goes as soon as the answer is right.
+
+| When | Words |
+|---|---|
+| Nothing picked under "I want to" | Pick at least one. |
+| Nothing picked under "I'm" | Pick at least one. |
+| No phone picked | Pick your phone. |
+| No company | Add your company. |
+| No name | Add your name. |
+| A name with no letters, or with an address in it | Add your name, in letters. |
+| No email | Add your email. |
+| An email that is not complete. Any provider will do, a work address too | Add a full email address, like name@example.com. |
+| No age | Choose your age. |
+| No gender | Choose your gender. |
+| "I agree" not ticked | Tick this to join. |
+| "I am 18 or older" not ticked | You need to be 18 or older to join. |
+
 ## The app screens
 
 A screen is shown as it is only when its design is approved. The others are outlines.
