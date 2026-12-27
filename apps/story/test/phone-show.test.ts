@@ -172,3 +172,10 @@ describe('the files', () => {
     expect(total).toBeLessThan(1_100_000);
   });
 });
+
+describe('where the phone stands', () => {
+  it('is beside its words on any window on its side, a small phone included, and under them on a tall one', () => {
+    for (const [w, h] of [[667, 375], [844, 390], [1440, 860]]) expect(standsAt(w, h).x, `${w}`).toBeLessThan(0);
+    for (const [w, h] of [[320, 568], [390, 844], [820, 1180]]) expect(standsAt(w, h).x, `${w}`).toBe(0);
+  });
+});

@@ -158,10 +158,10 @@ html:not([data-mode='live']) .beat[data-beat='map'] .words { padding-bottom: 92p
 .beat[data-beat^='p'] .words h2 { font-size: clamp(30px, 4.2vw, 60px); letter-spacing: -0.03em; text-wrap: pretty; }
 .beat[data-beat^='p'] .label { order: 1; align-self: flex-start; margin-top: 4px; padding: 4px 12px; border: 1px solid #59607a; border-radius: 999px; font-size: 13px; letter-spacing: 0; opacity: 1; }
 html[data-mode='live'] .beat[data-beat^='p'] .words::before, html[data-mode='live'] .beat[data-beat='end'] .words::before { display: none; }
-@media (min-width: 761px) and (min-aspect-ratio: 1/1) {
+@media (min-width: 600px) and (min-aspect-ratio: 1/1) {
   html[data-mode='live'] .beat[data-beat^='p'] .words { left: 54vw; right: auto; width: min(42vw, 600px); padding: 0; justify-content: center; }
 }
-@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+@media (max-width: 599px), (max-aspect-ratio: 1/1) {
   html[data-mode='live'] .beat[data-beat^='p'] .words { justify-content: flex-start; padding-top: 76px; gap: 8px; }
 }
 @media (max-width: 340px) {
@@ -175,7 +175,7 @@ html[data-mode='live'] .beat[data-beat^='p'] .words::before, html[data-mode='liv
 .phone-still > img { object-fit: cover; border-radius: 36px; }
 .phone-still > img.trip { position: absolute; left: 4%; top: 2%; width: 92%; height: auto; border-radius: 11% / 28%; }
 html[data-mode='live'] .phone-still { display: none; }
-@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+@media (max-width: 599px), (max-aspect-ratio: 1/1) {
   .phone-still { right: auto; left: 50%; top: 68px; translate: -50% 0; height: 56svh; border-radius: 32px; }
   .phone-still > img { border-radius: 25px; }
 }

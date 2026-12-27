@@ -108,7 +108,7 @@ export function pinAt(vw: number, vh: number): [number, number] {
 export type Layout = { /** The phone's height in px. */ high: number; /** Its middle, in px from the window's. */ x: number; y: number; turn: number; lean: number };
 /** Where the phone stands: left of the words on a wide window, under them on a narrow one. */
 export function standsAt(vw: number, vh: number): Layout {
-  return vw > 760 && vw > vh ? { high: Math.min(vh * 0.78, 760), x: -vw * 0.17, y: 0, turn: 14, lean: -1.5 } : { high: vh * 0.62, x: 0, y: vh * 0.14, turn: 0, lean: 0 };
+  return vw >= 600 && vw > vh ? { high: Math.min(vh * 0.78, 760), x: -vw * 0.17, y: 0, turn: 14, lean: -1.5 } : { high: vh * 0.62, x: 0, y: vh * 0.14, turn: 0, lean: 0 };
 }
 
 /** The display's own size, as shares of the phone's height, read from the model. */
