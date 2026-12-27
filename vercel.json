@@ -3,6 +3,12 @@
   "framework": null,
   "buildCommand": "npm run story:build",
   "outputDirectory": "apps/story/out",
+  "crons": [
+    { "path": "/api/keep-awake", "schedule": "0 1 * * *" },
+    { "path": "/api/keep-awake", "schedule": "0 7 * * *" },
+    { "path": "/api/keep-awake", "schedule": "0 13 * * *" },
+    { "path": "/api/keep-awake", "schedule": "0 19 * * *" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

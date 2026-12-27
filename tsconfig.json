@@ -13,6 +13,6 @@
     "strict": true,
     "skipLibCheck": true
   },
-  "include": ["apps/**/*.js", "apps/**/*.mjs", "apps/story/**/*.ts", "apps/story/**/*.tsx", "*.mjs"],
+  "include": ["api/*.js", "apps/**/*.js", "apps/**/*.mjs", "apps/story/**/*.ts", "apps/story/**/*.tsx", "*.mjs"],
   "exclude": ["node_modules", "apps/story/.next", "apps/story/out"]
 }

@@ -1,10 +1,11 @@
 'use client';
 // The cream page's own content (#925): why to join and when, beside a form of four short steps, so the page never has to
 // scroll. On a phone the reasons come first and the form takes the screen after a tap. What it asks and sends is lib/signup.ts.
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
+import { newWatch, type Awake } from '../lib/awake';
 import {
   AGE, AREA, CONSENT, EMPTY, GENDER, OUT_WHEN, PHONE, STEPS, SURVEY, TEAM_SIZE, TRAVEL_BY, WANT, WHO,
-  isEmail, isEmployer, join, leave, missing, onlyEmployer, tripQuestions, type Answers,
+  answers, isEmail, isEmployer, join, leave, missing, onlyEmployer, tripQuestions, type Answers,
 } from '../lib/signup';
 import { GLAD_AFTER_MS, GLAD_MS, gladFrames } from '../lib/glad';
 import { happyPlacement } from '../lib/loader';
@@ -14,6 +15,10 @@ type Options = readonly (readonly [string, string])[];
 type Lists = 'want' | 'who' | 'travel_by' | 'out_when';
 type Phase = 'form' | 'sending' | 'failed' | 'joined' | 'leave' | 'leaving' | 'leave-failed' | 'left';
 
+/** Started when the page opens, so the answer is in before anyone reaches the form. */
+const watch = newWatch(answers);
+const atFirst = (): Awake => 'asking';
+
 export function SignUp({ children }: { children?: ReactNode }) {
   const [a, setA] = useState<Answers>(EMPTY);
   const [step, setStep] = useState(0);
@@ -22,6 +27,8 @@ export function SignUp({ children }: { children?: ReactNode }) {
   const [say, setSay] = useState('');
   /** On a phone: whether the form has the screen. */
   const [open, setOpen] = useState(false);
+  const awake = useSyncExternalStore(watch.subscribe, watch.state, atFirst);
+  useEffect(() => watch.start(), []);
   const form = useRef<HTMLFormElement>(null);
   /** Set by a press, so the focus moves with her and never on load. */
   const moved = useRef(false);
@@ -126,7 +133,20 @@ export function SignUp({ children }: { children?: ReactNode }) {
         {children}
       </div>
       <form ref={form} noValidate onSubmit={submit} aria-label={leavingList ? 'Leave the list' : 'Join the list'}>
-        {done ? (
+        {awake !== 'awake' ? (
+          <div className="result waits" role="status" tabIndex={-1}>
+            {awake === 'asking' ? 'Opening the list...' : (
+              <>
+                <b>The list isn&apos;t open right now.</b>
+                Try again in a few minutes.
+              </>
+            )}
+            <div className="nav">
+              <button type="button" className="quiet first" onClick={() => setOpen(false)}>Back</button>
+              {awake === 'asleep' ? <button type="button" onClick={() => watch.start()}>Try again</button> : null}
+            </div>
+          </div>
+        ) : done ? (
           <div className="result" role="status" tabIndex={-1}>
             <Glad plays={phase === 'joined'} />
             <b>{phase === 'joined' ? "You're on the list." : "You're off the list."}</b>

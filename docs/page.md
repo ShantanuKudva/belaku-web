@@ -31,6 +31,15 @@ Shown above the ticks on the form's last step. A change to it needs a new `CONSE
 
 > I use your name and email to invite you to try Belaku, and to tell you when it's out if you asked. Age and gender tell me who Belaku is reaching. Your other answers help me decide what to build and where to start. I keep all of it in a database run by Supabase, on servers in Mumbai. When your invitation is ready, I give your email to Apple or Google, who send it and may keep it outside India. I delete your details 30 days after I invite you, or by the end of 2028 if I haven't. You can leave the list at any time.
 
+## While the list is being reached
+
+The page asks the waitlist's database for an answer as soon as it opens. The form shows only once it has answered. The survey link beside it does not wait.
+
+| When | Words |
+|---|---|
+| No answer yet | Opening the list... |
+| No answer after two tries | **The list isn't open right now.** Try again in a few minutes. Button: Try again |
+
 ## The app screens
 
 A screen is shown as it is only when its design is approved. The others are outlines.

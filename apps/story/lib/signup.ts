@@ -80,7 +80,7 @@ export function entry(a: Answers): Record<string, unknown> {
 
 /** The project in Mumbai and its public key, which is made to be in a page: it may join and leave the list and do nothing else (signups.sql). */
 export const API = 'https://mkhqerxrmkoxqkejnkza.supabase.co/rest/v1/rpc';
-const KEY = 'set-in-the-environment';
+export const KEY = 'set-in-the-environment';
 /** Long enough for a slow phone network. */
 export const WAIT_MS = 15000;
 
@@ -93,6 +93,12 @@ async function post(name: string, body: unknown): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * Whether the waitlist's database answers. It asks to take off an empty address, which no row can have (signups.sql), so
+ * it reaches the table and changes nothing, however many people's pages ask at once.
+ */
+export const answers = (): Promise<boolean> => post('leave_waitlist', { email: '' });
 
 /** A filled hidden field gets the same answer and is not sent. */
 export const join = async (a: Answers): Promise<boolean> => (a.website ? true : post('join_waitlist', { entry: entry(a) }));

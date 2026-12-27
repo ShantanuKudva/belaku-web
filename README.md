@@ -20,6 +20,7 @@ The browser tests need Chrome.
 | `docs/page.md` | Every word on the page. Change it there first |
 | `apps/story` | The page: Next.js, React Three Fiber and plain CSS |
 | `apps/story/signups.sql` | The waitlist's database. Paste it into a Supabase project's SQL editor |
+| `api/keep-awake.js` | Asks the waitlist's database for an answer a few times a day, so Supabase does not pause it. `vercel.json` sets when |
 | `vercel.json` | How Vercel builds it, and the security headers |
 
 The key in `apps/story/lib/signup.ts` is a public one. It can add or remove a sign-up and cannot read any.
