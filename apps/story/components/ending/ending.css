@@ -58,6 +58,11 @@ html:not([data-mode='live']) .ending .legs { bottom: 30px; }
 /* The phone after the map (#1391): over the map and its own words' scrim, under the header. */
 canvas.phone { position: fixed; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }
 
+/* The shortest phones on their side have no room over Home's pin, so the names stand beside the pins, on the inner side. */
+@media (max-height: 400px) {
+  .ending .end .name { bottom: 34px; left: 24px; translate: 0 0; }
+  .ending .end[data-end='Home'] .name { left: -24px; translate: -100% 0; }
+}
 @media (max-width: 700px) {
   .ending .legs { bottom: 34px; gap: 10px; padding: 7px 12px; }
   .ending .leg:not(.on) .name { display: none; }
