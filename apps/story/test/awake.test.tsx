@@ -72,7 +72,7 @@ describe('the question', () => {
     expect(await answers()).toBe(true);
     expect(calls[0][0]).toBe(`${API}/leave_waitlist`);
     expect(calls[0][1].body).toBe('{"email":""}');
-    expect(readFileSync(`${root}apps/story/signups.sql`, 'utf8')).toMatch(/email text primary key check \([^\n]*length\(email\) between 5 and/);
+    expect(readFileSync(`${root}apps/story/signups.sql`, 'utf8')).toMatch(/email text not null unique check \([^\n]*length\(email\) between 5 and/);
   });
   it('is the same one Vercel asks a few times a day', () => {
     const job = readFileSync(`${root}api/keep-awake.js`, 'utf8');

@@ -11,7 +11,9 @@ create schema if not exists waitlist;
 revoke all on schema waitlist from public;
 
 create table if not exists waitlist.signups (
-  email text primary key check (email = lower(btrim(email)) and length(email) between 5 and 254 and email ~ '^[^\s@]+@[^\s@]+\.[^\s@]+$'),
+  id uuid primary key default gen_random_uuid(),
+  -- One row a person: joining again with the same email adds nothing.
+  email text not null unique check (email = lower(btrim(email)) and length(email) between 5 and 254 and email ~ '^[^\s@]+@[^\s@]+\.[^\s@]+$'),
   name text not null check (length(name) between 1 and 80),
   age text not null check (age in ('18-24', '25-34', '35-44', '45-54', '55+')),
   gender text not null check (gender in ('woman', 'man', 'non-binary', 'another', 'unsaid')),
@@ -34,6 +36,17 @@ create table if not exists waitlist.signups (
   check (phone is not null or who = array['employer']),
   check (company is not null or not 'employer' = any (who))
 );
+-- A table made before 2026-12-27 had the email as its key. This gives its rows an id and keeps every one of them.
+do $$
+begin
+  if not exists (select from information_schema.columns where table_schema = 'waitlist' and table_name = 'signups' and column_name = 'id') then
+    alter table waitlist.signups add column id uuid not null default gen_random_uuid();
+    alter table waitlist.signups drop constraint signups_pkey;
+    alter table waitlist.signups add primary key (id);
+    alter table waitlist.signups add constraint signups_email_key unique (email);
+  end if;
+end;
+$$;
 alter table waitlist.signups enable row level security;
 revoke all on waitlist.signups from public, anon, authenticated;
 
