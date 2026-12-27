@@ -19,7 +19,8 @@ export function PhoneWords({ id }: { id: string }) {
     if (!el || !scrubbing()) return;
     const i = (PHONE_BEATS as readonly string[]).indexOf(id);
     return watchPhone((t, change) => {
-      const { opacity, x } = i < 0 ? { opacity: fit(t, OPEN[1] - 0.2, OPEN[1] + 0.1), x: 0 } : captionAt(i, change, t);
+      // The cream page's words are whole before it has finished opening, so a scroll that stops there never leaves them pale.
+      const { opacity, x } = i < 0 ? { opacity: fit(t, OPEN[1] - 0.3, OPEN[1] - 0.05), x: 0 } : captionAt(i, change, t);
       el.style.visibility = opacity > 0 ? 'visible' : 'hidden';
       el.style.opacity = String(opacity);
       el.style.transform = x ? `translateX(${x}px)` : '';

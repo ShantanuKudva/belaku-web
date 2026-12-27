@@ -30,13 +30,13 @@ export function SignUp({ children }: { children?: ReactNode }) {
   const awake = useSyncExternalStore(watch.subscribe, watch.state, atFirst);
   useEffect(() => watch.start(), []);
   const form = useRef<HTMLFormElement>(null);
-  /** Set by a press, so the focus moves with her and never on load. */
+  /** Set by a press, so the focus moves with her and never on load. It goes to the step's number and not to a field, which would open a phone's keyboard over it. On a phone too short for a step, the browser brings the number into view. */
   const moved = useRef(false);
 
   useEffect(() => {
     if (!moved.current) return;
     moved.current = false;
-    form.current?.querySelector<HTMLElement>('.step input:not([tabindex="-1"]), .step select, .step textarea, .result')?.focus({ preventScroll: true });
+    form.current?.querySelector<HTMLElement>('.prog, .step, .result')?.focus();
   }, [step, open, phase]);
 
   const set = <K extends keyof Answers>(k: K, v: Answers[K]) => {
@@ -123,8 +123,7 @@ export function SignUp({ children }: { children?: ReactNode }) {
         <p>{under}</p>
         <p><strong>{note}</strong></p>
         <dl>
-          <div><dt>iPhone beta</dt><dd>Late 2027, tentative</dd></div>
-          <div><dt>Android beta</dt><dd>Late 2027, tentative</dd></div>
+          <div><dt>iPhone and Android beta</dt><dd>Late 2027, tentative</dd></div>
           <div><dt>Where</dt><dd>Bengaluru first</dd></div>
         </dl>
         <p className="small">Dates may move. Invitations go out in batches.</p>
@@ -162,18 +161,18 @@ export function SignUp({ children }: { children?: ReactNode }) {
         ) : (
           <>
             {leavingList ? (
-              <div className="step">
+              <div className="step" tabIndex={-1}>
                 <h3>Leave the list</h3>
                 <p className="hintline">I delete everything you gave me.</p>
                 {email}
               </div>
             ) : (
               <>
-                <div className="prog">
+                <div className="prog" tabIndex={-1}>
                   <span aria-live="polite">Step {step + 1} of {STEPS}</span>
                   <div className="bars" aria-hidden="true">{Array.from({ length: STEPS }, (_, i) => <i key={i} className={i <= step ? 'on' : undefined} />)}</div>
                 </div>
-                <div className="step" key={step} data-step={step + 1} data-way={way}>
+                <div className="step" tabIndex={-1} key={step} data-step={step + 1} data-way={way}>
                   {step === 0 ? (
                     <>
                       {pills('want', WANT, 'I want to')}

@@ -49,7 +49,8 @@ describe.skipIf(!haveChrome)('the scroll hint on a phone', () => {
         return out;
       });
       expect(lines.map((l) => l.beat)).toEqual(expect.arrayContaining(['c3', 'map', 'p1', 'p5', 'end']));
-      const over = lines.filter((l) => l.left < hint.right && l.right > hint.left && l.top < hint.bottom && l.bottom > hint.top).map((l) => l.beat);
+      // The hint never shows on the last page (IdleHint), whose buttons use that room.
+      const over = lines.filter((l) => l.beat !== 'end' && l.left < hint.right && l.right > hint.left && l.top < hint.bottom && l.bottom > hint.top).map((l) => l.beat);
       expect([...new Set(over)]).toEqual([]);
       // And it is on the screen, whole.
       expect(hint.bottom).toBeLessThanOrEqual(h);
