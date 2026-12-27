@@ -14,6 +14,7 @@ import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, Matrix3, SRGBCol
 import { aspectOf } from '../../lib/aspect';
 import { SeekQueue } from '../../lib/clip-seek';
 import { CLIP_ASPECT, FILMS, FILM_PHONE_SIZE, FILM_SIZE, PHONE_ASPECT, coverRange, SKYLINE_CLIP, filmFrame, filmFrameTime, filmShows, filmWanted, frameCrop, skylineClock, frameToScreen, landedFrame, screensAt, type FilmClip, type FilmData } from '../../lib/film';
+import { inMemory, local } from '../../lib/preload';
 import { BLEED, FILM_KEY_GLSL } from '../../lib/film-key';
 import { PixelSkyline } from './pixel-skyline';
 import { useScrub } from './scrub';
@@ -131,7 +132,7 @@ function makeVideo(src: string): HTMLVideoElement {
   v.setAttribute('webkit-playsinline', '');
   v.loop = false;
   v.preload = 'auto';
-  v.src = src;
+  v.src = local(src);
   live.add(v);
   armUnlock();
   if (unlocked) poke(v);
@@ -238,8 +239,14 @@ export function Film({ phone }: { phone: boolean }) {
     built.forEach((b, i) => {
       const { clip, veil } = b;
       const want = filmWanted(i, t, film.ready);
+      const src = phone ? clip.videoSmall : clip.video;
+      // A video the network dropped, or that has shown nothing yet, is played from memory once its file is in.
+      if (want && b.video && (b.failed || !b.drawn) && inMemory(src) && !b.video.src.startsWith('blob:')) {
+        if (i === SKYLINE_CLIP) setSkylineVideo(null);
+        release(b);
+      }
       if (want && !b.video && !b.failed) {
-        const video = makeVideo(phone ? clip.videoSmall : clip.video);
+        const video = makeVideo(src);
         const queue = new SeekQueue(video);
         const canvas = document.createElement('canvas');
         [canvas.width, canvas.height] = phone ? FILM_PHONE_SIZE : FILM_SIZE;
@@ -275,7 +282,7 @@ export function Film({ phone }: { phone: boolean }) {
           b.poster.colorSpace = SRGBColorSpace;
         }
         if (!b.data)
-          void fetch(clip.data)
+          void fetch(local(clip.data))
             .then((r) => (r.ok ? (r.json() as Promise<FilmData>) : null))
             .then((d) => {
               b.data = d;

@@ -23,7 +23,7 @@ function sources(dir = ''): string[] {
 const inStage = (rel: string) => rel === 'components/Stage.tsx' || rel.startsWith('components/stage/');
 
 describe('the first beat', () => {
-  const firstBeat = sources().filter((rel) => !inStage(rel) && !/^(make-|map-|face-trim|lantern-numbers|ribs-map|budget)/.test(rel) && !rel.startsWith('lib/'));
+  const firstBeat = sources().filter((rel) => !inStage(rel) && !/^(make-|loader-files|map-|face-trim|lantern-numbers|ribs-map|budget)/.test(rel) && !rel.startsWith('lib/'));
   it('has files to check, and StageHost is the only way into the stage chunk', () => {
     expect(firstBeat).toContain('components/StageHost.tsx');
     expect(readFileSync(file('components/StageHost.tsx'), 'utf8')).toMatch(/lazy\(\(\) => import\('\.\/Stage'\)\)/);

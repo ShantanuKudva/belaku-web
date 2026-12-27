@@ -4,9 +4,10 @@
 // file with a dynamic import() after the first beat has painted, so all of it is a separate chunk.
 import { Canvas } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { PerspectiveCamera, Scene } from 'three';
+import { DefaultLoadingManager, PerspectiveCamera, Scene } from 'three';
 import { BEATS } from '../lib/beats';
 import { createPlayhead } from '../lib/playhead';
+import { local } from '../lib/preload';
 import type { StageSettings } from '../lib/quality';
 import { stageRests } from '../lib/map-ending';
 import { Film } from './stage/Film';
@@ -19,6 +20,9 @@ import { Second } from './stage/Second';
 import { StreetSet, TableSet } from './stage/Sets';
 import { ScrubContext, newScrub, type Scrub } from './stage/scrub';
 import { addBlock } from './wordsClock';
+
+// Every picture and model three.js loads comes from memory once the loader has it there (lib/preload.ts).
+DefaultLoadingManager.setURLModifier(local);
 
 /** How long the canvas takes to catch up with her finger: a time constant of 1/7 s, in ms. */
 const EASE_MS = 1000 / 7;

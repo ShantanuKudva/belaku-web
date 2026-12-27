@@ -4,37 +4,38 @@
 import { clamp } from './ease';
 
 /**
- * The files the stage needs before its first frame, with their sizes in bytes, written at build time
- * (loader-files.mjs). The scene's stills come in two sizes and a phone fetches only the small ones.
+ * The page's files with their sizes in bytes, written at build time (loader-files.mjs). `common`, `wide` and `small` are
+ * what the stage asks for itself before its first frame. The rest belong to later scenes and the loader fetches them
+ * (lib/preload.ts), so no scene is still loading when it is scrolled to. The stills and the clips each come in two sizes.
  */
-export type LoaderManifest = {
-  common: Record<string, number>;
-  wide: Record<string, number>;
-  small: Record<string, number>;
-};
+const GROUPS = ['common', 'wide', 'small', 'later', 'laterWide', 'laterSmall', 'clipsWide', 'clipsPhone'] as const;
+export type LoaderManifest = Record<(typeof GROUPS)[number], Record<string, number>>;
 
 /** Parses the manifest the build wrote; anything else is no manifest, so the figure waits for the stage. */
 export function parseManifest(raw: unknown): LoaderManifest | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const m = raw as Record<string, unknown>;
-  const group = (v: unknown): Record<string, number> | null => {
+  const out = {} as LoaderManifest;
+  for (const g of GROUPS) {
+    const v = m[g];
     if (typeof v !== 'object' || v === null) return null;
-    const out: Record<string, number> = {};
+    out[g] = {};
     for (const [k, n] of Object.entries(v)) {
       if (typeof n !== 'number' || !(n > 0)) return null;
-      out[k] = n;
+      out[g][k] = n;
     }
-    return out;
-  };
-  const common = group(m.common);
-  const wide = group(m.wide);
-  const small = group(m.small);
-  return common && wide && small ? { common, wide, small } : null;
+  }
+  return out;
 }
 
-/** The files this phone will fetch, by path. */
+/** The files the stage fetches before its first frame, by path. */
 export function filesFor(m: LoaderManifest, images: 'wide' | 'small'): Record<string, number> {
   return { ...m.common, ...m[images] };
+}
+
+/** The later scenes' files for this screen, in the order to fetch them: the small ones first, the videos last. */
+export function laterFilesFor(m: LoaderManifest, images: 'wide' | 'small', clips: 'wide' | 'phone'): Record<string, number> {
+  return { ...(images === 'wide' ? m.laterWide : m.laterSmall), ...m.later, ...(clips === 'wide' ? m.clipsWide : m.clipsPhone) };
 }
 
 export const totalBytes = (files: Record<string, number>): number => Object.values(files).reduce((a, b) => a + b, 0);
@@ -66,12 +67,17 @@ export const SMILE_S = 0.7;
 export const REVEAL_S = 1.1;
 /** The reveal's edge is this soft, in px. */
 export const REVEAL_SOFT_PX = 140;
-/** A phone stuck this long without a first frame is let onto the page: the stage fades in when it arrives. */
-export const GIVE_UP_S = 30;
+/** With nothing at all arriving for this long, the page opens anyway: what is missing keeps loading behind it. */
+export const STUCK_S = 30;
+/** And however slowly the files come, nobody waits longer than this. */
+export const GIVE_UP_S = 90;
 
-/** Where the real figure stands, 0 to 1: the share of bytes that have arrived, and 1 only once the stage has drawn. */
-export function loadTarget(bytes: number, total: number, stageReady: boolean): number {
-  if (stageReady) return 1;
+/** Whether to stop waiting, from the time since the loader began and since the last byte arrived, in seconds. */
+export const givesUp = (time: number, sinceByte: number): boolean => time > GIVE_UP_S || sinceByte > STUCK_S;
+
+/** Where the real figure stands, 0 to 1: the share of bytes that have arrived, and 1 only once the stage has drawn and every later file is in. */
+export function loadTarget(bytes: number, total: number, stageReady: boolean, filesIn: boolean): number {
+  if (stageReady && filesIn) return 1;
   if (!(total > 0)) return 0;
   return Math.min(FILES_SHARE, (bytes / total) * FILES_SHARE);
 }

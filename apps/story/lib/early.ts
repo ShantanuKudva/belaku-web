@@ -4,7 +4,7 @@
 // arms the loader (data-loading) and, at the top of the page, the intro (data-intro), so the
 // header does not show before its moment.
 import { INTRO_SCROLL_SLACK } from './intro';
-import { GIVE_UP_S } from './loader';
+import { STUCK_S } from './loader';
 import { chooseQuality } from './quality';
 
 export const EARLY_SCRIPT = `(function(){
@@ -26,6 +26,6 @@ if(q.mode==='live'){d.dataset.boot='1';
 d.dataset.loading='';
 if((window.scrollY||0)<=${INTRO_SCROLL_SLACK})d.dataset.intro='';
 // Here and not in React: if the stage has not drawn by then, even if React never started, the page opens.
-setTimeout(function(){if(d.dataset.stage!=='ready'){delete d.dataset.loading;delete d.dataset.intro;}},${GIVE_UP_S * 1000});}
+setTimeout(function(){if(d.dataset.loading===''){delete d.dataset.loading;delete d.dataset.intro;}},${STUCK_S * 1000});}
 }catch(e){}
 })();`;

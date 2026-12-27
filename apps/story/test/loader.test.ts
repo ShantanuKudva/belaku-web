@@ -4,9 +4,13 @@ import { describe, expect, it } from 'vitest';
 import {
   FILES_SHARE,
   FILL_MIN_S,
+  GIVE_UP_S,
+  STUCK_S,
   arrivedBytes,
   figure,
   filesFor,
+  givesUp,
+  laterFilesFor,
   happyPlacement,
   loadTarget,
   parseManifest,
@@ -15,7 +19,7 @@ import {
   totalBytes,
 } from '../lib/loader';
 
-const manifest = { common: { '/a.js': 600, '/scene/lantern.glb': 300 }, wide: { '/w.webp': 100 }, small: { '/s.webp': 50 } };
+const manifest = { common: { '/a.js': 600, '/scene/lantern.glb': 300 }, wide: { '/w.webp': 100 }, small: { '/s.webp': 50 }, later: { '/map.json': 5 }, laterWide: { '/crossing.webp': 7 }, laterSmall: { '/crossing-s.webp': 3 }, clipsWide: { '/c1.mp4': 500 }, clipsPhone: { '/c1-s.mp4': 90 } };
 
 describe('the loader manifest', () => {
   it('lists a wide screen\'s files and a phone\'s, and totals them', () => {
@@ -25,9 +29,15 @@ describe('the loader manifest', () => {
   it('is read only when every size is a positive number', () => {
     expect(parseManifest(manifest)).toEqual(manifest);
     expect(parseManifest(null)).toBeNull();
-    expect(parseManifest({ common: { '/a': 0 }, wide: {}, small: {} })).toBeNull();
+    expect(parseManifest({ ...manifest, later: { '/a': 0 } })).toBeNull();
     expect(parseManifest({ common: {}, wide: {} })).toBeNull();
-    expect(parseManifest({ common: { '/a': 'x' }, wide: {}, small: {} })).toBeNull();
+    expect(parseManifest({ ...manifest, common: { '/a': 'x' } })).toBeNull();
+  });
+  it('lists the later scenes\' files at this screen\'s sizes, with the videos last', () => {
+    expect(Object.keys(laterFilesFor(manifest, 'wide', 'wide'))).toEqual(['/crossing.webp', '/map.json', '/c1.mp4']);
+    // A strong phone takes the large stills and still the phone's clips.
+    expect(Object.keys(laterFilesFor(manifest, 'wide', 'phone'))).toEqual(['/crossing.webp', '/map.json', '/c1-s.mp4']);
+    expect(Object.keys(laterFilesFor(manifest, 'small', 'phone'))).toEqual(['/crossing-s.webp', '/map.json', '/c1-s.mp4']);
   });
 });
 
@@ -38,17 +48,23 @@ describe('the real figure', () => {
     expect(arrivedBytes(files, [])).toBe(0);
   });
   it('is the arrived share of the total, scaled so the files alone never reach the end', () => {
-    expect(loadTarget(500, 1000, false)).toBeCloseTo(0.5 * FILES_SHARE);
-    expect(loadTarget(1000, 1000, false)).toBeCloseTo(FILES_SHARE);
-    expect(loadTarget(1000, 1000, false)).toBeLessThan(1);
+    expect(loadTarget(500, 1000, false, false)).toBeCloseTo(0.5 * FILES_SHARE);
+    expect(loadTarget(1000, 1000, false, true)).toBeCloseTo(FILES_SHARE);
+    expect(loadTarget(1000, 1000, false, true)).toBeLessThan(1);
   });
-  it('is finished only by the stage\'s first frame', () => {
-    expect(loadTarget(0, 1000, true)).toBe(1);
-    expect(loadTarget(2000, 1000, false)).toBeLessThan(1);
+  it('is finished only by the stage\'s first frame and the last file together', () => {
+    expect(loadTarget(1000, 1000, true, true)).toBe(1);
+    expect(loadTarget(2000, 1000, false, true)).toBeLessThan(1);
+    expect(loadTarget(900, 1000, true, false)).toBeLessThan(FILES_SHARE);
+  });
+  it('waits while files keep coming, and gives up when nothing has come for a while or it has been too long', () => {
+    expect(givesUp(STUCK_S + 20, 1)).toBe(false);
+    expect(givesUp(STUCK_S + 1, STUCK_S + 1)).toBe(true);
+    expect(givesUp(GIVE_UP_S + 1, 0)).toBe(true);
   });
   it('waits at nothing, and never guesses, when there is no list', () => {
-    expect(loadTarget(0, 0, false)).toBe(0);
-    expect(loadTarget(123, 0, false)).toBe(0);
+    expect(loadTarget(0, 0, false, false)).toBe(0);
+    expect(loadTarget(123, 0, false, false)).toBe(0);
   });
 });
 

@@ -5,6 +5,10 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { ISLAND, PHONE_SCREENS, creamAt, type Face, type Layout } from '../../lib/phone-show';
+import { local } from '../../lib/preload';
+
+// As in Stage.tsx: read from memory once the loader has the files there.
+THREE.DefaultLoadingManager.setURLModifier(local);
 
 const FOLDER = '/scene/phone';
 /** How far the eye is from the page, in px. */

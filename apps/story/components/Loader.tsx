@@ -1,6 +1,6 @@
 'use client';
 // The loader: the app's own unlit lantern on a dark screen, filling with warm light from the bottom as
-// the 3D scene's files really arrive; the stage's first frame finishes it, the lantern turns into the
+// the files of every scene really arrive; the last file and the stage's first frame finish it, the lantern turns into the
 // smiling one, and its light opens out onto the page. It is rendered by the server, so it is there at
 // the first paint; the head script puts data-loading on <html> in live mode, and the CSS shows it only
 // then, so the stills fallback has no loader (and never fetches its pictures, which are CSS backgrounds).
@@ -8,13 +8,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { stageSettings } from '../lib/quality';
 import {
-  GIVE_UP_S,
   REVEAL_S,
   SMILE_S,
   arrivedBytes,
   figure,
   filesFor,
+  givesUp,
   happyPlacement,
+  laterFilesFor,
   loadTarget,
   parseManifest,
   revealRadius,
@@ -22,6 +23,7 @@ import {
   totalBytes,
   type LoaderManifest,
 } from '../lib/loader';
+import { fetchWhole, preload, type Preload } from '../lib/preload';
 
 const root = () => document.documentElement;
 const happy = happyPlacement();
@@ -56,29 +58,38 @@ export function Loader() {
     }
     let alive = true;
     let raf = 0;
+    // Tells the head script that this has started, so it leaves opening the page to it (lib/early.ts).
+    root().dataset.loading = 'on';
     const raf0 = requestAnimationFrame(() => el.classList.add('on'));
 
-    // The real figure: which of the listed files have arrived, by resource timing.
+    // The real figure: which of the stage's own files have arrived, by resource timing, and the bytes of the
+    // later scenes' files, which are fetched here.
     let files: Record<string, number> | null = null;
     let total = 0;
+    let later: Preload | null = null;
+    let listed = false;
     const arrived = new Set<string>();
     const observer = new PerformanceObserver((list) => {
       for (const e of list.getEntries()) arrived.add(new URL(e.name, location.href).pathname);
     });
     observer.observe({ type: 'resource', buffered: true });
     const tier = root().dataset.tier === 'high' ? 'high' : 'standard';
-    const images = stageSettings(tier, window.innerWidth)?.sceneImages ?? 'wide';
-    fetch('/loader-files.json')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((raw: unknown) => {
-        const m: LoaderManifest | null = parseManifest(raw);
-        if (m && alive) {
-          files = filesFor(m, images);
-          total = totalBytes(files);
-        }
-      })
+    const settings = stageSettings(tier, window.innerWidth);
+    void fetchWhole('/loader-files.json', () => {})
+      .then(async (list) => (list ? (JSON.parse(await list.text()) as unknown) : null))
       // No list (a dev server): the figure waits for the stage's first frame and never guesses.
-      .catch(() => {});
+      .catch(() => null)
+      .then((raw) => {
+        const m: LoaderManifest | null = parseManifest(raw);
+        if (!alive) return;
+        if (m && settings) {
+          files = filesFor(m, settings.sceneImages);
+          const rest = laterFilesFor(m, settings.sceneImages, settings.clipSet);
+          total = totalBytes(files) + totalBytes(rest);
+          later = preload(rest);
+        }
+        listed = true;
+      });
 
     let shown = 0;
     let smileK = 0;
@@ -86,6 +97,9 @@ export function Loader() {
     let done = false;
     const t0 = performance.now();
     let last = t0;
+    let bytes = 0;
+    let byteAt = t0;
+    let target = 0;
 
     const finish = () => {
       if (done) return;
@@ -101,9 +115,21 @@ export function Loader() {
       last = now;
       const time = (now - t0) / 1000;
       // The stage fell back to stills: no scene is coming, so the page opens at once.
-      if (root().dataset.mode !== 'live' || time > GIVE_UP_S) return finish();
+      if (root().dataset.mode !== 'live') {
+        later?.stop();
+        return finish();
+      }
+      const inNow = (files ? arrivedBytes(files, arrived) : 0) + (later?.bytes() ?? 0);
+      if (inNow !== bytes) {
+        bytes = inNow;
+        byteAt = now;
+      }
       const ready = root().dataset.stage === 'ready';
-      shown = stepShown(shown, loadTarget(files ? arrivedBytes(files, arrived) : 0, total, ready), dt);
+      const filesIn = listed && (later?.done() ?? true);
+      // A file asked for again starts from nothing, and the light never goes back down.
+      target = Math.max(target, loadTarget(bytes, total, ready, filesIn));
+      if (target < 1 && givesUp(time, (now - byteAt) / 1000)) return finish();
+      shown = stepShown(shown, target, dt);
       if (shown >= 0.999) smileK = Math.min(1, smileK + dt / SMILE_S);
       if (smileK >= 1) revealK = Math.min(1, revealK + dt / REVEAL_S);
       r.pct.textContent = figure(shown);

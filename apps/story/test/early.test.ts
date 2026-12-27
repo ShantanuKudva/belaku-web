@@ -64,7 +64,7 @@ describe('the loader never locks her out', () => {
     expect('loading' in attrs).toBe(false);
     expect('intro' in attrs).toBe(false);
   });
-  it('leaves the loader to the stage when the stage has drawn in time', () => {
+  it('leaves opening the page to the loader once it has started', () => {
     const attrs: Record<string, string> = {};
     const timers: (() => void)[] = [];
     const ctx = {
@@ -76,9 +76,8 @@ describe('the loader never locks her out', () => {
     };
     ctx.window = ctx;
     vm.runInNewContext(EARLY_SCRIPT, ctx);
-    attrs.stage = 'ready';
-    attrs.loading = 'x';
+    attrs.loading = 'on';
     timers[0]();
-    expect(attrs.loading).toBe('x');
+    expect(attrs.loading).toBe('on');
   });
 });

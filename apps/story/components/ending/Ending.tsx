@@ -10,6 +10,7 @@ import { drawPixelMap, drawSharpMap } from '../../lib/map-draw';
 import { dropTo, FINISHED, LIVE, LIGHTS, SHARP_WIDTHS, mapAt, mapFrom, sharpStep, slideTo } from '../../lib/map-ending';
 import { fit } from '../../lib/ease';
 import { come, isPage, pinAt } from '../../lib/phone-show';
+import { local } from '../../lib/preload';
 import { skylineFiles } from '../../lib/pixel-skyline';
 import { GRID, REPORT_NAMES, makeTrip, otherReports, pointAt, tripAt, type MapReport, type Trip } from '../../lib/trip-home';
 import { asOnStage } from '../../lib/stage-look';
@@ -28,8 +29,8 @@ const place = (p: { x: number; y: number }): CSSProperties => ({ left: `${(p.x /
 
 async function loadArt(): Promise<Art> {
   const image = new Image();
-  image.src = skylineFiles('wide').first;
-  const [file] = await Promise.all([fetch('/scene/map.json').then((r) => (r.ok ? (r.json() as Promise<MapFile>) : Promise.reject(new Error('map')))), image.decode()]);
+  image.src = local(skylineFiles('wide').first);
+  const [file] = await Promise.all([fetch(local('/scene/map.json')).then((r) => (r.ok ? (r.json() as Promise<MapFile>) : Promise.reject(new Error('map')))), image.decode()]);
   const c = document.createElement('canvas');
   c.width = GRID.width;
   c.height = GRID.height;

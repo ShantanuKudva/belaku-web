@@ -11,6 +11,7 @@ import { Color, DoubleSide, Group, Mesh, MeshStandardMaterial } from 'three';
 import type { SplatMesh } from '@sparkjsdev/spark';
 import { METRO, buildCards } from '../../lib/cards';
 import { heldLight } from '../../lib/end';
+import { local } from '../../lib/preload';
 import { METRO_AT, metroShows } from '../../lib/second';
 import { parsePoses } from '../../lib/splat-path';
 import { GAIN, asPhoto } from './Sets';
@@ -77,7 +78,7 @@ export function MetroSplat({ load }: { load: boolean }) {
       try {
         const [spark, rows] = await Promise.all([
           acquireSpark(gl, scene),
-          fetch('/scene/metro-path.json').then((r) => {
+          fetch(local('/scene/metro-path.json')).then((r) => {
             if (!r.ok) throw new Error(`metro-path.json ${r.status}`);
             return r.json() as Promise<number[][]>;
           }),
@@ -91,7 +92,7 @@ export function MetroSplat({ load }: { load: boolean }) {
         // The splat is drawn by Spark's renderer, which lives in the same scene as the sets and is leased
         // from spark.ts. Spark encodes linear colour itself when it draws into a render target, as
         // the composer's is, so the tone mapping after sees the same colours the sketch did.
-        const splat = new spark.mod.SplatMesh({ url: '/scene/metro.spz' });
+        const splat = new spark.mod.SplatMesh({ url: local('/scene/metro.spz') });
         await splat.initialized;
         if (dead) {
           splat.dispose();

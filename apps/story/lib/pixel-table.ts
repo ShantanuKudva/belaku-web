@@ -3,6 +3,7 @@
 // pixel table". The art is one picture of palette indices (public/scene/pixel/<shape>/art.png); motion
 // comes only from turning ranges of the palette (scene.json), Mark Ferrari's technique.
 import { decodePng } from './png';
+import { local } from './preload';
 
 export type Cycle = {
   name: string;
@@ -74,8 +75,8 @@ export async function decodePixelArt(png: Uint8Array, scene: PixelScene): Promis
 export async function loadPixelArt(shape: 'wide' | 'small', files: { art: string; scene: string } = pixelFiles(shape)): Promise<PixelArt | null> {
   try {
     const [png, scene] = await Promise.all([
-      fetch(files.art).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))),
-      fetch(files.scene).then((r) => (r.ok ? (r.json() as Promise<PixelScene>) : Promise.reject(new Error(String(r.status))))),
+      fetch(local(files.art)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))),
+      fetch(local(files.scene)).then((r) => (r.ok ? (r.json() as Promise<PixelScene>) : Promise.reject(new Error(String(r.status))))),
     ]);
     return await decodePixelArt(new Uint8Array(png), scene);
   } catch {
